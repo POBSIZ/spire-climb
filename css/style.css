@@ -1,7 +1,7 @@
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 html,body{height:100%;overflow:hidden}
 body{font-family:'Segoe UI',system-ui,sans-serif;background:#07041a;color:#e0d0ff;display:flex;align-items:center;justify-content:center}
-#stage{position:relative;width:100%;max-width:760px;height:100vh;max-height:900px;background:radial-gradient(ellipse at 50% 0%,#16092e 0%,#0a0520 60%,#06030f 100%);overflow:hidden;display:flex;flex-direction:column}
+#stage{position:relative;width:100%;max-width:var(--stage-max-w,760px);height:100vh;max-height:var(--stage-max-h,900px);background:radial-gradient(ellipse at 50% 0%,#16092e 0%,#0a0520 60%,#06030f 100%);overflow:hidden;display:flex;flex-direction:column}
 #stage.shake{animation:shake .35s}
 @keyframes shake{0%,100%{transform:translate(0,0)}20%{transform:translate(-8px,4px)}40%{transform:translate(7px,-5px)}60%{transform:translate(-5px,3px)}80%{transform:translate(4px,-2px)}}
 #stage.shakeBig{animation:shakeBig .5s}
