@@ -73,6 +73,7 @@ function startTurn(){
   // caltrops 패시브
   if(G.p.caltrops){/* 적 공격시 발동 - enemyTurn에서 처리 */}
   renderBattle();lg(`── 턴 ${G.turn} ──`);updCombo();
+  showTurnBanner(`턴 ${G.turn}`,'#c8b0ff');
 }
 function playCard(i,el){
   if(_inspecting)return;

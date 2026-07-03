@@ -24,6 +24,7 @@ function renderMap(){
       body.appendChild(sep);
     }
     const row=document.createElement('div');row.className='map-row';
+    if(f===G.floor)row.id='map-row-current';
     const fl=document.createElement('div');fl.className='fl';fl.textContent=f+1;row.appendChild(fl);
     MAP_LAYOUT[f].forEach((node,ni)=>{
       const el=document.createElement('div');el.className='mn'+(node.t==='boss'?' boss':node.t==='el'?' elite':'')+(node.treasure?' treasure':'')+(node.empowered?' empowered':'');
@@ -52,6 +53,8 @@ function renderMap(){
     body.appendChild(row);
   }
   renderRelics();renderPotions('pot-bar-map');renderPerks();
+  // 현재 층으로 자동 스크롤 (21층 맵에서 매번 내려서 찾는 불편 해소)
+  setTimeout(()=>{document.getElementById('map-row-current')?.scrollIntoView({block:'center',behavior:'smooth'})},80);
   const di=document.getElementById('diff-indicator');
   if(di){
     const mutObj=G.mutatorId?MUTATORS.find(m=>m.id===G.mutatorId):null;

@@ -162,6 +162,19 @@ function floatTxt(elId,txt,color,opts={}){
   document.getElementById('stage').appendChild(f);
   setTimeout(()=>f.remove(),opts.crit?1300:1000);
 }
+/* 턴 전환 배너 */
+function showTurnBanner(txt,color){
+  const b=document.getElementById('turn-banner');if(!b)return;
+  b.textContent=txt;b.style.color=color||'#e8d8ff';
+  b.classList.remove('show');void b.offsetWidth;b.classList.add('show');
+}
+/* 한글 조사 자동 선택: josa('심장','을/를') → '을' */
+function josa(w,pair){
+  const[a,b]=pair.split('/');
+  const code=(w||'').charCodeAt((w||'').length-1);
+  if(isNaN(code)||code<0xAC00||code>0xD7A3)return b;
+  return (code-0xAC00)%28>0?a:b;
+}
 /* 화면 전체 플래시 (강타/크리티컬 연출) */
 function flashScreen(color='rgba(255,255,255,.22)',dur=140){
   let fl=document.getElementById('screen-flash');

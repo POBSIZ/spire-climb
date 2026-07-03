@@ -10,6 +10,7 @@
 <div id="global-tip"></div>
 <div id="stage">
   <canvas id="fx-canvas"></canvas>
+  <div id="turn-banner"></div>
 
 
   <div id="inspect" onclick="closeInspect()">
@@ -159,7 +160,7 @@
         <div class="e-intent" id="e-intent"></div>
         <div class="e-stat" id="e-stat"></div>
         <div class="phase-bar" id="phase-bar"></div>
-        <div class="hpbar-w"><div class="hpbar" id="e-hp-bar"></div></div>
+        <div class="hpbar-w"><div class="hpghost" id="e-hp-ghost"></div><div class="hpbar" id="e-hp-bar"></div></div>
         <div class="hptxt" id="e-hp-txt"></div>
       </div>
       <div class="player-zone">
@@ -167,7 +168,7 @@
         <div style="font-size:10px;color:#7090c0;margin:2px 0" id="p-name-b"></div>
         <div class="p-stat" id="p-stat"></div>
         <div style="font-size:10px;color:#72b2ff;margin-top:2px" id="p-blk"></div>
-        <div class="hpbar-w" id="p-hpbar-wrap"><div class="hpbar pbar" id="p-hp-bar"></div></div>
+        <div class="hpbar-w" id="p-hpbar-wrap"><div class="hpghost" id="p-hp-ghost"></div><div class="hpbar pbar" id="p-hp-bar"></div></div>
         <div class="hptxt" id="p-hp-txt" style="color:#90c0ff"></div>
       </div>
     </div>

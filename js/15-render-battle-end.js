@@ -1,4 +1,11 @@
 /* 전투 화면 렌더링(적/플레이어/오브) 및 게임오버/승리 화면 */
+/* HP바 고스트: 피해 시 노란 잔상이 천천히 따라감, 회복 시 즉시 동기화 */
+function updHpGhost(id,pct){
+  const el=document.getElementById(id);if(!el)return;
+  const cur=parseFloat(el.style.width||'100');
+  if(pct>=cur){el.style.transition='none';el.style.width=pct+'%';void el.offsetWidth;el.style.transition='';}
+  else el.style.width=pct+'%';
+}
 function renderEnemy(){
   const e=G.enemy;if(!e)return;
   let atkDmg=(e.dmg||0)+(e.str||0);
@@ -84,13 +91,16 @@ function renderEnemy(){
     eStat.appendChild(sp);
   }
   document.getElementById('e-hp-bar').style.width=hp+'%';
+  updHpGhost('e-hp-ghost',hp);
   document.getElementById('e-hp-txt').textContent=`${Math.round(e.hp)}/${Math.round(e.maxHp)}`;
   const pp=document.getElementById('phase-bar');const ph=e.phases||[];
   pp.innerHTML=ph.length?ph.map((v,idx)=>`<div class="phase-pip${(e.phase||0)>idx?' done':(e.phase||0)===idx?' act':''}"></div>`).join(''):'';
 }
 function renderPlayer(){
   const p=G.p;
-  document.getElementById('p-hp-bar').style.width=Math.max(0,p.hp/p.maxHp*100)+'%';
+  const pPct=Math.max(0,p.hp/p.maxHp*100);
+  document.getElementById('p-hp-bar').style.width=pPct+'%';
+  updHpGhost('p-hp-ghost',pPct);
   document.getElementById('p-hp-txt').textContent=`${Math.round(p.hp)}/${Math.round(p.maxHp)}`;
   document.getElementById('p-blk').innerHTML=p.block>0?`<span style="background:#103868;border-radius:6px;padding:2px 8px;color:#8cd0ff;font-weight:700">🛡 ${Math.round(p.block)}</span>`:'';
   const sts=[];
@@ -162,7 +172,16 @@ function renderBattle(){renderEnemy();renderPlayer();renderHand();renderOrbs();r
   // art_of_war 힌트
   const aow=G.relics?.find(r=>r.id==='art_of_war');
   const btn=document.getElementById('btn-end-turn');
-  if(btn){btn.textContent=aow&&!G.attackedThisTurn?'턴 종료 ▶ 📖+1':'턴 종료 ▶';}
+  if(btn){
+    btn.textContent=aow&&!G.attackedThisTurn?'턴 종료 ▶ 📖+1':'턴 종료 ▶';
+    // 낼 수 있는 카드가 없으면 턴 종료 버튼 강조
+    const playable=G.hand.some(c=>{
+      if(c.t==='curse')return false;
+      const cost=c.c===-1?0:(G.p.corruption&&c.t==='skl'?0:c.c);
+      return cost<=G.en;
+    });
+    btn.classList.toggle('btn-pulse',!playable);
+  }
 }
 function updHUD(){const p=G.p||{};if(G.gold>=300)checkAchieve('miser');document.getElementById('hhp').textContent=`${Math.round(p.hp||0)}/${Math.round(p.maxHp||0)}`;document.getElementById('hen').textContent=`${Math.round(G.en||0)}/${Math.round(G.maxEn||0)}`;document.getElementById('hdk').textContent=(G.deck||[]).length;document.getElementById('hgd').textContent=Math.round(G.gold||0);document.getElementById('hfl').textContent=(G.floor||0)+1;if(G.phase==='battle')renderBattle()}
 function gameOver(){
@@ -218,7 +237,7 @@ function showVictory(){
   document.getElementById('ov-title').innerHTML=`🏆 첨탑 정복! <span style="color:${gradeColor}">${grade}</span>`;
   document.getElementById('ov-title').style.color='#ffd84a';
   document.getElementById('ov-msg').innerHTML=
-    `첨탑 정상의 최종 보스 <b style="color:#ff7090">${G.enemy?.n||'?'}</b>를 물리쳤습니다!<br><br>`+
+    `첨탑 정상의 최종 보스 <b style="color:#ff7090">${G.enemy?.n||'?'}</b>${josa(G.enemy?.n||'','을/를')} 물리쳤습니다!<br><br>`+
     `<span style="font-size:11px;color:#7060a0">⭐ 점수 ${total}점 (등급: <span style="color:${gradeColor}">${grade}</span>)</span><br>`+
     `<span style="font-size:10px;color:#5050a0">`+
     `HP: +${hpScore} · 골드: +${goldScore} · 덱: +${deckScore}<br>`+
@@ -237,6 +256,28 @@ function showVictory(){
   setTimeout(()=>{FX.burst(400,200,'#ffd060',40,{speed:8,gravity:.05});FX.burst(200,400,'#ff6060',30,{speed:6,gravity:.08});FX.burst(600,300,'#60a0ff',35,{speed:7,gravity:.06});},200);
 }
 
+/* ═══ 키보드 단축키 (데스크톱): 1~9,0=카드 사용 · E/Space=턴 종료 · D=덱 보기 · Esc=닫기 ═══ */
+document.addEventListener('keydown',e=>{
+  if(e.repeat)return;
+  const key=e.key.toLowerCase();
+  // Esc: 상세보기/덱 화면 닫기
+  if(key==='escape'){
+    if(document.getElementById('inspect')?.classList.contains('show')){closeInspect();return}
+    if(document.getElementById('deck-screen')?.classList.contains('active')){closeDeck();return}
+    return;
+  }
+  if(G.phase!=='battle')return;
+  if(document.querySelector('.screen.active')?.id!=='battle-screen')return;
+  if(key==='e'||key===' '){e.preventDefault();endTurn();return}
+  if(key==='d'){showDeck(false);return}
+  if(/^[0-9]$/.test(key)){
+    const idx=key==='0'?9:parseInt(key)-1;
+    if(idx<G.hand.length){
+      const el=document.querySelectorAll('#hand .card')[idx];
+      if(el)el.click();
+    }
+  }
+});
 window.addEventListener('load',()=>{FX.init();GT.init()});
 document.addEventListener('click',e=>{Audio_.resume();if(!e.target.closest('.tip-wrap,.tag,.relic-pip,.pot,.orb,.sitem,.mn'))GT.hide();},{passive:true});
 document.addEventListener('scroll',()=>GT.hide(),{passive:true,capture:true});
