@@ -21,13 +21,16 @@ function _doBattle(eid,isTreasure,isEmpowered,empPrefix){
     dmg:def.dmg?Math.round(def.dmg*empDmgMul):def.dmg,
     n:isEmpowered?`${empPrefix||'강화된'} ${def.n}`:def.n};
   G.p.block=0;G.p.statuses={};G.ramp=0;G.combo=0;G.turn=0;
-  G.cardsPlayedThisTurn=0;G.glassCount=G.glassCount||0;G.glassCount=0;
+  G.cardsPlayedThisTurn=0;G.glassCount=0;
+  // 파워/전투 자원은 전투 단위로 초기화 — 이전엔 악마형태·부패 등이 영구 지속되어
+  // 파워 하나로 이후 모든 전투가 무의미해졌음. 영구 효과(근력·permZap)는 유지.
+  G.p.demonForm=0;G.p.berserk=0;G.p.corruption=false;G.p.caltrops=0;
+  G.p.painStacks=0;G.p.zapStacks=0;G.p.predator=0;G.p.loseStr=0;
   G.puzzleUsed=false;G.attackedThisTurn=false;G._winPending=false;G._caltropsAppliedThisTurn=false;
   // ice_cream 유물: 이월 에너지는 maxEn이 아닌 첫 턴 en 보너스로만 적용
   G._iceCreamBonus=G.p.savedEn||0;G.p.savedEn=0;
   G.draw=shuffle([...G.deck]);G.disc=[];G.hand=[];
-  // 부패 유물: 스킬카드 0코스트
-  if(G.p.corruption){G.draw.forEach(c=>{if(c.t==='skl')c.c=0})}
+  // (부패의 0코스트화는 DR()의 드로 복사본에서 처리 — 덱 원본을 변조하면 안 됨)
   G._battleStartBlock=0;
   G.relics.filter(r=>r.ev==='battleStart').forEach(r=>r.fn&&r.fn(G));
   // 퍼크 효과
@@ -97,7 +100,7 @@ function playCard(i,el){
   G.xEnergy=cost;
   G.en-=cost;G.hand.splice(i,1);
   G.cardsPlayedThisTurn=(G.cardsPlayedThisTurn||0)+1;
-  if(c.exhaust){G.relics.filter(r=>r.ev==='exhaust').forEach(r=>r.fn&&r.fn(G));if(G.p.painStacks){BL(G,G.p.painStacks*3)}}
+  if(c.exhaust)exhaustCard(G);
   else G.disc.push({...c});
   G.relics.filter(r=>r.ev==='cardPlayed').forEach(r=>r.fn&&r.fn(G));
   // strike_dummy: 이름에 '강타' 포함 카드 피해+3
@@ -119,11 +122,21 @@ function endTurn(){
     lg('📖 병법서: 다음 턴 에너지+1!');
   }
   G.relics.filter(r=>r.ev==='turnEnd').forEach(r=>r.fn&&r.fn(G));
+  // 후회 저주: 턴 종료 시 손패에 있으면 장당 HP-1 (손패를 비우기 전에 판정해야 함)
+  const _regrets=G.hand.filter(c=>c.id==='curse_regret').length;
+  if(_regrets){
+    G.p.hp=Math.max(0,G.p.hp-_regrets);
+    lg(`💀 후회: HP-${_regrets}`);floatTxt('p-sprite','-'+_regrets,'#c060ff',{size:18});updHUD();
+    if(G.p.hp<=0){setTimeout(gameOver,400);return}
+  }
   G.disc.push(...G.hand);G.hand=[];G.combo=0;
   enemyTurn();
 }
 function enemyTurn(){
   const e=G.enemy;if(!e||e.hp<=0)return;
+  // 지난 턴 막기 만료 — 이번 행동으로 얻는 막기는 플레이어 턴 동안 유지되어야 하므로
+  // 리셋은 반드시 행동 전에 해야 함 (기존엔 턴 끝에서 리셋되어 적 방어가 무의미했음)
+  e.block=0;
   e.intent=e.pat[e.patIdx%e.pat.length];e.patIdx++;
   lg('── 적 턴 ──');
   const def=ENEMIES[e.id];if(def&&def.onIntent)def.onIntent(G,e);
@@ -148,7 +161,7 @@ function enemyTurn(){
     if(G.p.caltrops&&act>0){SE(e,'poison',G.p.caltrops);G._caltropsAppliedThisTurn=true;lg('🔩쇠못!독+'+G.p.caltrops)}
     // centennial puzzle
     if(!G.puzzleUsed){G.relics.filter(r=>r.ev==='firstHit').forEach(r=>r.fn&&r.fn(G));G.puzzleUsed=true}
-  }else if(e.intent==='def'||e.intent==='defend2'){BLE(e,e.bAmt||6);Audio_.sfx('block')}
+  }else if(e.intent==='def'||e.intent==='defend2'){BLE(e,(e.bAmt||6)*(e.intent==='defend2'?2:1));Audio_.sfx('block')}
   // 상태이상 틱
   if(e.statuses){
     if(e.statuses.poison&&!G._caltropsAppliedThisTurn){e.hp=Math.max(0,e.hp-e.statuses.poison);e.statuses.poison=Math.max(0,e.statuses.poison-1);lg('☠ 독 피해!');FX.rel('e-sprite','#60e060',6,{speed:2});Audio_.sfx('poison')}
@@ -161,11 +174,10 @@ function enemyTurn(){
     if(G.p.statuses.burn){G.p.hp=Math.max(0,G.p.hp-G.p.statuses.burn*2);G.p.statuses.burn=Math.max(0,G.p.statuses.burn-1);lg('🔥 화상!');Audio_.sfx('fire')}
     ['vuln','weak'].forEach(k=>{if(G.p.statuses[k]){G.p.statuses[k]--;if(G.p.statuses[k]<=0)delete G.p.statuses[k]}});
   }
-  G.hand.filter(c=>c.id==='curse_regret').forEach(()=>{G.p.hp=Math.max(0,G.p.hp-1)});
   updHUD();
   if(e.hp<=0){setTimeout(()=>winBattle(),300);return}
   if(G.p.hp<=0){setTimeout(gameOver,400);return}
-  e.block=0;e.intent=e.pat[e.patIdx%e.pat.length];
+  e.intent=e.pat[e.patIdx%e.pat.length];
   setTimeout(startTurn,300);
 }
 function winBattle(){

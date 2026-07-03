@@ -8,6 +8,11 @@ function BL(g,n){
   const total=Math.max(0,base);g.p.block=(g.p.block||0)+total;lg(`🛡 막기 ${total}`);
   if(g===G)setTimeout(()=>checkAchieve('block_tower'),50);Audio_.sfx('block');FX.rel('p-sprite','#52a4e8',8,{speed:2,up:1})}
 function BLE(e,n){e.block=(e.block||0)+n}
+/* 카드 소각 공통 처리: 버림더미로 보내지 않고, 소각 반응(유물·무통증)을 발동 */
+function exhaustCard(g){
+  g.relics.filter(r=>r.ev==='exhaust').forEach(r=>r.fn&&r.fn(g));
+  if(g.p.painStacks)BL(g,g.p.painStacks*3);
+}
 function DR(g,n){
   for(let i=0;i<n;i++){
     if(!g.draw.length){g.draw=shuffle([...g.disc]);g.disc=[];}
