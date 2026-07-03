@@ -18,7 +18,7 @@ function renderRelics(){
     el.onclick=()=>openInspect(r,'relic');
     const evLabel=RELIC_TRIGGER_LABEL[r.ev];
     const sub=[r.ch?`${CHAR_NAME_KO[r.ch]||r.ch} 전용`:'',evLabel?`⏱ ${evLabel}`:''].filter(Boolean).join(' · ');
-    GT.bind(el, r.n, r.d, sub);
+    GT.bind(el, r.n, colorizeKeywords(r.d), sub);
     bar.appendChild(el);
   });
 }
@@ -31,9 +31,9 @@ function renderPotions(barId){
     el.className='pot'+(p?'':' empty');
     if(p){
       el.innerHTML=`<span>${p.i}</span>`;
-      const battleOnly=['fire','ancient','poison_pot'];
+      const battleOnly=['fire','ancient','poison_pot','fear_pot','bomb'];
       const sub=battleOnly.includes(p.id)?'⚔ 전투 중에만 사용 가능':'탭하여 사용';
-      GT.bind(el, p.n, p.d, sub);
+      GT.bind(el, p.n, colorizeKeywords(p.d), sub);
       el.addEventListener('click',()=>{
         if(G.phase==='battle')usePotion(i);
         else if(!battleOnly.includes(p.id))usePotion(i);
@@ -47,7 +47,7 @@ function renderPotions(barId){
   });
 }
 function usePotion(i){const p=G.potions[i];if(!p)return;
-  const battleOnly=['fire','ancient','poison_pot'];
+  const battleOnly=['fire','ancient','poison_pot','fear_pot','bomb'];
   if(G.phase!=='battle'&&battleOnly.includes(p.id)){openInspect(p,'potion');return}
   Audio_.sfx('potion');
   if(G.p.perks?.alchemist&&['regen','power','shield','swift'].includes(p.id)){

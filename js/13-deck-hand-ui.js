@@ -67,7 +67,7 @@ function mkCard(c){
   const cost=displayCost;
   const charBadge=c.ch?`<div class="char-badge">${{warrior:'🧙',rogue:'🥷',mage:'🔮'}[c.ch]||''}</div>`:'';
   const rarityBadge=c.r&&c.r!=='c'?`<div style="position:absolute;top:3px;left:50%;transform:translateX(-50%);font-size:7px;color:${rs.color};font-weight:700;letter-spacing:.5px">${rs.label}</div>`:'';
-  el.innerHTML=`<div class="ccost${c.c===0?' z':''}">${cost}</div>${c.upgraded?'<div class="cupg">+</div>':''}${charBadge}${rarityBadge}<div class="cico">${c.i}</div><div class="cnm">${c.n}</div><div class="cdesc">${c.d||''}</div><div class="ctbar"></div>`;
+  el.innerHTML=`<div class="ccost${c.c===0?' z':''}">${cost}</div>${c.upgraded?'<div class="cupg">+</div>':''}${charBadge}${rarityBadge}<div class="cico">${c.i}</div><div class="cnm">${c.n}</div><div class="cdesc">${colorizeKeywords(c.d||'')}</div><div class="ctbar"></div>`;
   return el;
 }
 function renderHand(){
@@ -112,7 +112,7 @@ function renderHand(){
         synHint=lines.map(l=>l.text).join(' · ');
       }
     }
-    GT.bind(el, c.n, c.d||'', synHint||`${typeLbl} · ${costLbl}${c.exhaust?' · 소멸':''}${c.upgraded?' · ✦강화':''}`);
+    GT.bind(el, c.n, colorizeKeywords(c.d||''), synHint||`${typeLbl} · ${costLbl}${c.exhaust?' · 소멸':''}${c.upgraded?' · ✦강화':''}`);
     h.appendChild(el);
   });
 }

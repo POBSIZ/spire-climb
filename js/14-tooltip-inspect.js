@@ -64,6 +64,70 @@ const STATUS_INFO={
   str:{n:'근력',d:'공격 피해에 근력 수치만큼 추가됩니다',c:'#ff8080',bg:'#300'},
   dex:{n:'민첩',d:'막기 수치에 민첩 수치만큼 추가됩니다',c:'#80c0ff',bg:'#003'},
 };
+
+/* ═══ 게임 용어 사전: 설명 텍스트에서 자동 감지 → 색상 강조 + 용어 설명 ═══ */
+const KEYWORDS={
+  '소멸':{c:'#e080c0',d:'사용하면 버림더미로 가지 않고 이번 전투에서 완전히 사라집니다'},
+  '소각':{c:'#e080c0',d:'카드를 손패에서 태워 없앱니다 (버림더미로 가지 않음)'},
+  '콤보':{c:'#ffd060',d:'도적 자원 — 일부 카드로 쌓이고 베기 등의 피해가 증가. 턴이 끝나면 사라집니다'},
+  '마나':{c:'#60b0ff',d:'마법사 자원 — 다음 주문의 피해/막기를 강화하며, 주문 사용 시 소모됩니다'},
+  '취약':{c:'#ffb060',d:'받는 피해 50% 증가'},
+  '약화':{c:'#9090ff',d:'주는 피해 25% 감소'},
+  '독':{c:'#60e060',d:'매 턴 독 수치만큼 피해를 입고, 수치가 1씩 감소합니다'},
+  '화상':{c:'#ff7040',d:'매 턴 화상×2 피해를 입고, 수치가 1씩 감소합니다'},
+  '빙결':{c:'#80c0ff',d:'받는 피해 25% 증가'},
+  '가시':{c:'#d0d000',d:'공격당할 때 가시 수치만큼 공격자에게 반사 피해'},
+  '근력':{c:'#ff8080',d:'공격 피해가 근력 수치만큼 증가합니다'},
+  '민첩':{c:'#80c0ff',d:'막기 획득량이 민첩 수치만큼 증가합니다'},
+  '막기':{c:'#78c8ff',d:'피해를 대신 흡수합니다. 매 턴 시작 시 0으로 초기화'},
+  '드로':{c:'#a0e0a0',d:'덱에서 카드를 뽑습니다 (덱이 비면 버림더미를 섞어 재사용)'},
+  '저주':{c:'#c060ff',d:'사용할 수 없는 방해 카드 — 덱을 오염시키고 일부는 피해를 줍니다'},
+  '흡혈':{c:'#ff6080',d:'입힌 피해만큼 HP를 회복합니다'},
+  '에너지':{c:'#7cc4ff',d:'카드 사용 자원 — 매 턴 시작 시 최대치로 충전됩니다'},
+};
+const _KW_SORTED=Object.keys(KEYWORDS).sort((a,b)=>b.length-a.length);
+/* 텍스트 속 용어를 색상 강조한 HTML로 변환 */
+function colorizeKeywords(text){
+  let html=(text||'').replace(/[&<>]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[ch]));
+  _KW_SORTED.forEach(k=>{
+    html=html.split(k).join(`\x01${k}\x02`); // 중첩 치환 방지용 마커
+  });
+  html=html.replace(/\x01([^\x02]+)\x02/g,(m,k)=>`<span style="color:${KEYWORDS[k].c};font-weight:700">${k}</span>`);
+  return html;
+}
+/* 텍스트에 등장하는 용어 목록 (긴 단어 우선, 중복 제거) */
+function findKeywords(text){
+  const found=[];const t=text||'';
+  _KW_SORTED.forEach(k=>{if(t.includes(k)&&!found.includes(k))found.push(k)});
+  return found;
+}
+/* 상세보기 하단에 용어 설명 + 강화 미리보기 섹션을 렌더 */
+function renderInspectExtras(item,kind){
+  const box=document.getElementById('inspect-extras');if(!box)return;
+  let html='';
+  // 강화 미리보기 (카드 전용)
+  if(kind==='card'){
+    const def=C[item.id];
+    if(def&&!item.upgraded&&(def.up||def.upfn)){
+      const upN=def.up?.n||def.n+'+';
+      const upD=def.up?.d||def.d+' (수치 강화)';
+      html+=`<div style="margin-top:10px;text-align:left;background:rgba(40,60,120,.18);border:1px solid #3858a8;border-radius:8px;padding:8px 10px">
+        <div style="font-size:10px;color:#6098ff;font-weight:700;margin-bottom:4px">✦ 강화 시</div>
+        <div style="font-size:12px;color:#c8d8ff"><b>${upN}</b> — ${colorizeKeywords(upD)}</div></div>`;
+    }
+  }
+  // 용어 설명
+  const src=(item.d||'')+' '+(kind==='card'?(C[item.id]?.up?.d||''):'');
+  const kws=findKeywords(src);
+  if(kws.length){
+    html+=`<div style="margin-top:10px;text-align:left;background:rgba(0,0,0,.25);border:1px solid #3a2868;border-radius:8px;padding:8px 10px">
+      <div style="font-size:10px;color:#9080c0;font-weight:700;margin-bottom:5px">📚 용어 설명</div>`+
+      kws.map(k=>`<div style="font-size:11px;color:#b8a8d8;line-height:1.6;margin-bottom:2px"><span style="color:${KEYWORDS[k].c};font-weight:700">${k}</span> — ${KEYWORDS[k].d}</div>`).join('')+
+      `</div>`;
+  }
+  box.innerHTML=html;
+  box.style.display=html?'block':'none';
+}
 function openInspect(item, kind='card'){
   _inspecting=true;
   const box=document.getElementById('inspect-box');
@@ -79,7 +143,7 @@ function openInspect(item, kind='card'){
     ico.textContent=item.i||'?';
     const cost=item.c===-1?'X ⚡':item.c===0?'0 ⚡':`${item.c} ⚡`;
     nm.innerHTML=`${item.n}${item.upgraded?' <span style="color:#6098ff;font-size:12px">✦강화</span>':''}`;
-    desc.textContent=item.d||'';
+    desc.innerHTML=colorizeKeywords(item.d||'');
     const metas=[];
     metas.push(`<span style="background:${typeColor}22;border:1px solid ${typeColor}60;color:${typeColor}">${INSPECT_TYPE_NAME[item.t]||item.t}</span>`);
     metas.push(`<span style="background:#001830;border:1px solid #42a0f060;color:#7cc4ff">에너지 ${cost}</span>`);
@@ -108,7 +172,7 @@ function openInspect(item, kind='card'){
     box.style.borderColor='#ffd84a';
     ico.textContent=item.i||'✨';
     nm.textContent=item.n||'유물';
-    desc.textContent=item.d||'';
+    desc.innerHTML=colorizeKeywords(item.d||'');
     const metas=['<span style="background:#2a1a0060;border:1px solid #ffd84a60;color:#ffd84a">🏺 유물</span>'];
     if(item.ch)metas.push(`<span style="background:#1a1040;border:1px solid #604090;color:#b090e0">${CHAR_NAME_KO[item.ch]||item.ch} 전용</span>`);
     const evLabel=RELIC_TRIGGER_LABEL[item.ev];
@@ -123,7 +187,7 @@ function openInspect(item, kind='card'){
     box.style.borderColor='#60c080';
     ico.textContent=item.i||'🧪';
     nm.textContent=item.n||'포션';
-    desc.textContent=item.d||'';
+    desc.innerHTML=colorizeKeywords(item.d||'');
     meta.innerHTML='<span style="background:#00280060;border:1px solid #60c08060;color:#60c080">🧪 포션 (1회용)</span>';
   } else if(kind==='status'){
     const si=STATUS_INFO[item.key]||{n:item.key,d:'',c:'#c0a0ff',bg:'#200040'};
@@ -133,6 +197,7 @@ function openInspect(item, kind='card'){
     desc.textContent=si.d;
     meta.innerHTML=`<span style="background:${si.bg};border:1px solid ${si.c}60;color:${si.c}">상태이상</span>`;
   }
+  renderInspectExtras(item,kind);
   document.getElementById('inspect').classList.add('show');
   GT.hide();
 }

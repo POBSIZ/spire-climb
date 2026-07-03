@@ -44,6 +44,11 @@ function _doBattle(eid,isTreasure,isEmpowered,empPrefix){
   const isBoss=ENEMIES[eid]?.t==='boss';
   if(isBoss){Audio_.stopMusic();setTimeout(()=>Audio_.startMusic(true),200);}
   else Audio_.sfx('click');
+  // 첫 전투 1회: 상세보기 기능 안내
+  if(!localStorage.getItem('spire_hint_inspect')){
+    localStorage.setItem('spire_hint_inspect','1');
+    setTimeout(()=>showToast('💡 카드/유물을 길게 누르거나 우클릭하면 상세 설명과 용어 풀이를 볼 수 있어요'),1200);
+  }
   startTurn();
 }
 function startTurn(){
