@@ -74,7 +74,7 @@ function renderEnemy(){
     sp.className='tag';sp.style=`background:${cl[0]};color:${cl[1]}`;
     sp.textContent=`${names[k]||k} ${v}`;
     sp.onclick=()=>openInspect({key:k,val:v},'status');
-    GT.bind(sp,`${names[k]||k} ×${v}`,tips[k]||'','상태이상');
+    GT.bind(sp,`${names[k]||k} ×${v}`,tips[k]||'',KEYWORDS[names[k]]?.a||'상태이상 · 클릭하면 상세');
     eStat.appendChild(sp);
   });
   if(e.str>0){
@@ -126,7 +126,8 @@ function renderPlayer(){
     const sp=document.createElement('span');sp.className='tag';
     sp.style=`background:${t.bg};color:${t.c}`;sp.textContent=t.l;
     sp.onclick=()=>openInspect({key:t.key,val:t.val},'status');
-    GT.bind(sp,t.l,t.d,'버프');
+    const kwName=(STATUS_INFO[t.key]?.n)||t.l.replace(/[ ×0-9]+$/,'');
+    GT.bind(sp,t.l,t.d,KEYWORDS[kwName]?.a||'버프 · 클릭하면 상세');
     pStatEl.appendChild(sp);
   });
   Object.entries(p.statuses||{}).forEach(([k,v])=>{

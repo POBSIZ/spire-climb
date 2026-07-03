@@ -237,7 +237,9 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:#07041a;color:#e0d0f
 /* inspect 모달 */
 .inspect-box{background:linear-gradient(180deg,#0e0826,#070418);border:2px solid #6048b0;
   border-radius:18px;padding:18px 16px;max-width:300px;width:90%;
-  text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.8);position:relative}
+  text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.8);position:relative;
+  max-height:84vh;overflow-y:auto;overscroll-behavior:contain}
+.inspect-box::-webkit-scrollbar{width:5px}.inspect-box::-webkit-scrollbar-thumb{background:#3a2070;border-radius:3px}
 .inspect-box .iico{font-size:52px;margin:8px 0;filter:drop-shadow(0 4px 8px rgba(0,0,0,.5))}
 .inspect-box .iname{font-size:18px;font-weight:800;color:#e0d0ff;margin-bottom:4px}
 .inspect-box .idesc{font-size:13px;color:#c0b0e0;line-height:1.6;margin:10px 0;
