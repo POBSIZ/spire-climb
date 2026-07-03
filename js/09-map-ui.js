@@ -54,7 +54,8 @@ function renderMap(){
   }
   renderRelics();renderPotions('pot-bar-map');renderPerks();
   // 현재 층으로 자동 스크롤 (21층 맵에서 매번 내려서 찾는 불편 해소)
-  setTimeout(()=>{document.getElementById('map-row-current')?.scrollIntoView({block:'center',behavior:'smooth'})},80);
+  // smooth는 연속 renderMap 호출 시 애니메이션이 취소되어 실패하므로 즉시 스크롤 사용
+  setTimeout(()=>{document.getElementById('map-row-current')?.scrollIntoView({block:'center'})},80);
   const di=document.getElementById('diff-indicator');
   if(di){
     const mutObj=G.mutatorId?MUTATORS.find(m=>m.id===G.mutatorId):null;
