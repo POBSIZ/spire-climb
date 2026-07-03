@@ -29,6 +29,25 @@ function renderEnemy(){
     laser:{l:'🦾 레이저',d:'22 피해 + 취약 1 부여'},
     static:{l:'🦾 정전기',d:'플레이어에게 저주 + 화상 부여'},
     maul:{l:'🐻 할퀴기',d:'약 18 피해 (막기 무시 가능)'},
+    steal:{l:'🦝 골드도둑질',d:'골드 12를 훔칩니다 (처치하면 회수)'},
+    charge:{l:'🧙‍♂️ 주문충전',d:'대폭발을 준비합니다 (다다음 턴 22 피해!)'},
+    blast:{l:'💥 대폭발',d:'충전된 주문 22 피해!'},
+    burn_beam:{l:'🔴 화염광선',d:'8 피해 + 화상 2 부여'},
+    hex_drain:{l:'🧿 기력흡수',d:'약화 2 부여 + 자신 HP 6 회복'},
+    roar:{l:'👄 포효',d:'근력 +3 획득합니다'},
+    drool:{l:'👄 침흘리기',d:'플레이어에게 취약 2 부여'},
+    charge_up:{l:'🦣 돌진준비',d:'근력 +2, 막기 +8 (다음 짓밟기 주의!)'},
+    stomp:{l:'🦣 짓밟기',d:'약 24 피해의 강력한 공격!'},
+    malware:{l:'🧬 기생',d:'저주 카드 추가 + 약화 1 부여'},
+    glare:{l:'🗿 노려보기',d:'약화 1 부여'},
+    count:{l:'🗿 카운트다운',d:'공격력이 영구히 +4 증가합니다!'},
+    burn6:{l:'🎭 업화',d:'화상 3 부여 (매 턴 6 피해!)'},
+    debilitate:{l:'🫀 쇠약의파동',d:'취약2+약화2+화상2+저주 동시 부여!'},
+    blood_shots:{l:'🫀 피의연사',d:'7 피해 × 3회 연속 공격'},
+    buff:{l:'🫀 심장박동',d:'근력 +2, 막기 +20 획득'},
+    dark_echo:{l:'🌟 암흑메아리',d:'약 20 피해의 강력한 공격'},
+    sludge:{l:'🌟 오물',d:'저주 카드를 덱에 추가합니다'},
+    regen:{l:'🌟 재생',d:'HP +15 회복합니다'},
   };
   const ci=imap[e.intent]||{l:e.intent||'',d:''};
   const hp=Math.max(0,e.hp/e.maxHp*100);
@@ -165,6 +184,11 @@ function gameOver(){
     automaton:'페이즈마다 더 강해집니다. 포션을 아껴두세요',
     rift_lord:'차원균열은 막기로 막을 수 없습니다. HP 여유를 확보하세요',
     wraith_king:'계속 부하를 소환해 체력을 회복합니다. 한 번에 몰아치세요',
+    giant_head:'카운트다운마다 공격력이 급증합니다. 장기전을 피하세요',
+    nemesis:'화상이 계속 쌓입니다. 정화 수단이나 높은 HP가 필요합니다',
+    maw:'포효로 계속 강해집니다. 취약을 걸고 빠르게 처치하세요',
+    corrupt_heart:'페이즈마다 가속합니다. 다중 공격은 막기로 나눠 막기 어렵습니다',
+    awakened_one:'HP가 절반 이하로 떨어지면 각성해 회복합니다. 한 번에 큰 피해로 끝내세요',
   };
   const hint=hints[eid]||'더 좋은 카드를 골라 덱을 얇게 만들어 보세요';
   const diffName=DIFF_CFG[G.diff||0].n;
@@ -194,7 +218,7 @@ function showVictory(){
   document.getElementById('ov-title').innerHTML=`🏆 첨탑 정복! <span style="color:${gradeColor}">${grade}</span>`;
   document.getElementById('ov-title').style.color='#ffd84a';
   document.getElementById('ov-msg').innerHTML=
-    `모든 보스를 물리쳤습니다!<br><br>`+
+    `첨탑 정상의 최종 보스 <b style="color:#ff7090">${G.enemy?.n||'?'}</b>를 물리쳤습니다!<br><br>`+
     `<span style="font-size:11px;color:#7060a0">⭐ 점수 ${total}점 (등급: <span style="color:${gradeColor}">${grade}</span>)</span><br>`+
     `<span style="font-size:10px;color:#5050a0">`+
     `HP: +${hpScore} · 골드: +${goldScore} · 덱: +${deckScore}<br>`+

@@ -32,18 +32,32 @@ function D(g,e,base,doLog=true,ret=false){
   if(g.p.statuses&&g.p.statuses.weak)d=Math.floor(d*.75);
   if(e.statuses&&e.statuses.frozen)d=Math.floor(d*1.25);
   const pn=g.relics.find(r=>r.ev==='attack');if(pn&&pn.fn(g))d*=2;
+  // 크리티컬: 10% 확률로 1.5배 (콤보 3 이상이면 확률 +10%)
+  let crit=false;
+  if(d>0&&Math.random()<(.1+((g.combo||0)>=3?.1:0))){d=Math.floor(d*1.5);crit=true;}
   let act=d;
   if(e.block>0){const ab=Math.min(e.block,d);e.block-=ab;act-=ab}
   e.hp=Math.max(0,e.hp-act);
-  if(doLog)lg(`⚔ ${act} 피해!`);
+  if(doLog)lg(crit?`💥 크리티컬! ${act} 피해!`:`⚔ ${act} 피해!`);
   checkAchieve('big_hit',act);
-  Audio_.sfx(act>=18?'heavy':'attack');
+  Audio_.sfx(crit?'crit':act>=18?'heavy':'attack');
   const spr=document.getElementById('e-sprite');
   if(spr){spr.classList.remove('shk');void spr.offsetWidth;spr.classList.add('shk')}
   FX.rel('e-sprite',e.t==='boss'?'#ff4040':'#ff7838',Math.min(8+Math.floor(act/4),26),{speed:3});
   FX.rel('e-sprite','#ffd060',4,{speed:5,size:2});
-  floatTxt('e-sprite','-'+Math.round(act),e.t==='boss'?'#ff5252':'#ff8a3a');
-  if(act>=15)shakeStage(false);
+  if(crit){
+    FX.rel('e-sprite','#ffe040',22,{speed:6,size:3,up:2});
+    FX.rel('e-sprite','#fff0a0',10,{speed:8,size:2});
+    flashScreen('rgba(255,220,80,.28)',180);
+    floatTxt('e-sprite','💥'+Math.round(act)+'!','#ffe040',{crit:true,size:34});
+    shakeStage(true);
+  }else{
+    // 피해량에 비례해 숫자 크기 확대 (20→24px, 40+→36px)
+    const sz=Math.min(36,20+Math.floor(act/3));
+    floatTxt('e-sprite','-'+Math.round(act),e.t==='boss'?'#ff5252':'#ff8a3a',{size:sz});
+    if(act>=25)flashScreen('rgba(255,80,50,.18)',140);
+  }
+  if(act>=15&&!crit)shakeStage(false);
   // strike_dummy 유물: 강타 포함 카드 피해+3
   // (playCard에서 c.n에 '강타' 포함 여부로 체크 — 직접 D호출 전에 적용)
   // 퍼크: 베서커 (HP 50% 이하 공격+50%)

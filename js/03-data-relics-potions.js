@@ -30,6 +30,13 @@ const RELICS={
   philosophy:{id:'philosophy',i:'📿',n:'철학',d:'전투 후 67% 확률로 덱 카드 1장 강화',ev:'battleEnd',fn:g=>{if(Math.random()<.67){const upg=g.deck.filter(c=>!c.upgraded&&(C[c.id]?.up||C[c.id]?.upfn));if(upg.length){const c=upg[Math.floor(Math.random()*upg.length)];upCard(c);lg('📿 '+c.n+' 강화!')}}}},
   art_of_war:{id:'art_of_war',i:'📖',n:'병법서',d:'공격 안 한 턴 종료 시 다음 턴 에너지 +1',ev:'passive'},
   strike_dummy:{id:'strike_dummy',i:'🎯',n:'격투인형',d:'이름에강타포함카드피해+3',ev:'passive'},
+  // ── 신규 유물 (콘텐츠 확장) ──
+  bronze_scales:{id:'bronze_scales',i:'🐉',n:'청동비늘',d:'전투시작 가시3 (적 공격시 반사)',ev:'battleStart',fn:g=>{SE(g.p,'thorns',3);lg('🐉가시3!')}},
+  kunai:{id:'kunai',i:'🥷',n:'쿠나이',d:'카드 3장 사용마다 민첩+1',ev:'cardPlayed',fn:g=>{g._kunaiCnt=(g._kunaiCnt||0)+1;if(g._kunaiCnt%3===0){g.p.dex=(g.p.dex||0)+1;lg('🥷민첩+1!')}}},
+  shuriken:{id:'shuriken',i:'⭐',n:'수리검',d:'카드 3장 사용마다 근력+1',ev:'cardPlayed',fn:g=>{g._shurikenCnt=(g._shurikenCnt||0)+1;if(g._shurikenCnt%3===0){g.p.str=(g.p.str||0)+1;lg('⭐근력+1!')}}},
+  lantern:{id:'lantern',i:'🏮',n:'등불',d:'전투 첫 턴 에너지+1',ev:'battleStart',fn:g=>{g._iceCreamBonus=(g._iceCreamBonus||0)+1;lg('🏮첫턴 에너지+1!')}},
+  medkit:{id:'medkit',i:'💊',n:'구급상자',d:'전투 후 상태이상 제거+HP+3',ev:'battleEnd',fn:g=>{g.p.statuses={};g.p.hp=Math.min(g.p.maxHp,g.p.hp+3);updHUD();lg('💊정화+HP+3!')}},
+  fossil:{id:'fossil',i:'🦴',n:'화석',d:'카드 소각 시 에너지+1',ev:'exhaust',fn:g=>{g.en=Math.min(g.maxEn+1,g.en+1);lg('🦴에너지+1!')}},
 };
 const RELIC_TRIGGER_LABEL={
   battleStart:'전투 시작 시',
@@ -50,4 +57,7 @@ const POTIONS={
   ancient:{id:'ancient',i:'🟣',n:'고대',d:'에너지+2',fn:(g,e)=>{g.en+=2;renderOrbs();lg('🟣에너지+2!')}},
   poison_pot:{id:'poison_pot',i:'☠️',n:'독약',d:'적독6',fn:(g,e)=>{if(g.phase==='battle'&&e){SE(e,'poison',6);Audio_.sfx('poison');lg('☠️독6!')}else lg('전투중만!')}},
   blessing:{id:'blessing',i:'✨',n:'축복',d:'카드1장강화',fn:(g,e)=>{const upg=g.deck.filter(c=>!c.upgraded);if(upg.length){upCard(upg[Math.floor(Math.random()*upg.length)]);lg('✨카드강화!')}}},
+  fear_pot:{id:'fear_pot',i:'😱',n:'공포',d:'적 취약3+약화3',fn:(g,e)=>{if(g.phase==='battle'&&e){SE(e,'vuln',3);SE(e,'weak',3);lg('😱공포! 취약+약화3')}else lg('전투중만!')}},
+  bomb:{id:'bomb',i:'💣',n:'폭탄',d:'적 최대HP 12% 피해+화상2',fn:(g,e)=>{if(g.phase==='battle'&&e){D(g,e,Math.floor(e.maxHp*.12));SE(e,'burn',2);Audio_.sfx('fire');shakeStage(true)}else lg('전투중만!')}},
+  elixir:{id:'elixir',i:'🧉',n:'엘릭서',d:'상태이상 제거+HP+10',fn:(g,e)=>{g.p.statuses={};g.p.hp=Math.min(g.p.maxHp,g.p.hp+10);updHUD();Audio_.sfx('heal');lg('🧉정화+HP10!')}},
 };

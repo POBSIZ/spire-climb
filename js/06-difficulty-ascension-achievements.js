@@ -111,6 +111,8 @@ function showBossIntro(eid, cb, isEmpowered, empPrefix){
     automaton:'기계 자동인형. 다단 페이즈로 강화된다.',
     rift_lord:'균열의 지배자. 차원을 찢어 공격한다.',
     wraith_king:'망령들의 왕. 끝없이 부하를 불러낸다.',
+    corrupt_heart:'첨탑의 심장. 모든 타락의 근원 — 최후의 시련.',
+    awakened_one:'잠들어 있던 고대의 존재. 깨우면 돌이킬 수 없다.',
   }[eid]||'강적이 나타났다!';
   document.getElementById('boss-intro-sub').textContent=isEmpowered?`⚠ 정예화됨! HP+35%, 공격력+20% (보상 대폭 증가) — ${baseDesc}`:baseDesc;
   panel.classList.add('show');

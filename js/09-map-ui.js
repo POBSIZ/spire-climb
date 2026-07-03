@@ -5,6 +5,12 @@ function renderMap(){
   const ACT_LABELS={8:'── ACT 2 ──',14:'── ACT 1 ──'};  // 역순으로 표시됨 (f가 클수록 위)
   for(let f=MAP_LAYOUT.length-1;f>=0;f--){
     // Act 구분선
+    if(f===14){
+      const sep=document.createElement('div');
+      sep.style='text-align:center;padding:5px 0;margin:3px 0;position:relative';
+      sep.innerHTML='<div style="border-top:1px solid #a03050;margin-bottom:-8px"></div><span style="background:#0a0520;padding:0 12px;font-size:12px;color:#ff7090;letter-spacing:2px;position:relative">✦ ACT 3 — 최종장 ✦</span>';
+      body.appendChild(sep);
+    }
     if(f===8){
       const sep=document.createElement('div');
       sep.style='text-align:center;padding:5px 0;margin:3px 0;position:relative';

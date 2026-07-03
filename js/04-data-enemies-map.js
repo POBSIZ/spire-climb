@@ -9,11 +9,22 @@ const ENEMIES={
   snake:{n:'독사',i:'🐍',hp:35,pat:['poison','atk','atk','def'],dmg:8,bAmt:5,rw:12,t:'n',onIntent:(g,e)=>{if(e.intent==='poison'){SE(g.p,'poison',3);lg('🐍독3!');Audio_.sfx('poison')}}},
   acid_slime:{n:'산성슬라임',i:'🟡',hp:65,pat:['atk','corrosive','atk','def'],dmg:10,bAmt:8,rw:16,t:'n',onIntent:(g,e)=>{if(e.intent==='corrosive'){g.disc.push({...C.curse_clumsy});SE(g.p,'weak',1);lg('🟡부식!약화+저주!')}}},
   spire_growth:{n:'첨탑덩굴',i:'🌱',hp:52,pat:['atk','grow','atk','grow','atk'],dmg:8,bAmt:0,rw:13,t:'n',onIntent:(g,e)=>{if(e.intent==='grow'){e.str=(e.str||0)+2;BLE(e,6);lg('🌱성장!')}}}  ,
+  looter:{n:'도둑',i:'🦝',hp:42,pat:['steal','atk','atk','def'],dmg:9,bAmt:6,rw:26,t:'n',onIntent:(g,e)=>{if(e.intent==='steal'){const s=Math.min(12,g.gold);g.gold-=s;e._stolen=(e._stolen||0)+s;updHUD();lg(`🦝골드 ${s} 도난! (처치시 회수)`)}},onDeath:g=>{const e=g.enemy;if(e._stolen){g.gold+=e._stolen;lg('🦝훔친 골드 '+e._stolen+' 회수!')}}},
+  gremlin_wizard:{n:'고블린마법사',i:'🧙‍♂️',hp:40,pat:['charge','charge','blast'],dmg:0,bAmt:0,rw:15,t:'n',onIntent:(g,e)=>{if(e.intent==='charge'){lg('🧙‍♂️주문 충전중...')}if(e.intent==='blast'){const d=22+(e.str||0);const ab=Math.min(g.p.block,d);g.p.block-=ab;const act=d-ab;g.p.hp=Math.max(0,g.p.hp-act);updHUD();lg(`🧙‍♂️대폭발! ${act}피해`);Audio_.sfx('fire');shakeStage(true);flashScreen('rgba(180,80,255,.3)',200)}}},
   // ── Act 2 일반 ──
   centurion:{n:'백인대장',i:'⚔️',hp:68,pat:['atk','atk','def','atk','defend2'],dmg:13,bAmt:12,rw:18,t:'n',act2:true},
   mystic:{n:'신비술사',i:'🔮',hp:52,pat:['heal','atk','atk','buff_self'],dmg:9,bAmt:0,rw:18,t:'n',act2:true,onIntent:(g,e)=>{if(e.intent==='heal'){e.hp=Math.min(e.maxHp,e.hp+12);lg('🔮적이치료!')}if(e.intent==='buff_self'){e.str=(e.str||0)+2;SE(e,'vuln',-1);lg('🔮자기강화!')}}},
   torch_head:{n:'횃불머리',i:'🔦',hp:38,pat:['burn','burn','atk'],dmg:12,bAmt:0,rw:17,t:'n',act2:true,onIntent:(g,e)=>{if(e.intent==='burn'){SE(g.p,'burn',2);lg('🔦화상2!');Audio_.sfx('fire')}}},
   bear:{n:'곰',i:'🐻',hp:85,pat:['atk','def','maul','atk'],dmg:9,bAmt:9,rw:19,t:'n',act2:true,onIntent:(g,e)=>{if(e.intent==='maul'){const d=18+(e.str||0);const ab=Math.min(g.p.block,d);g.p.block-=ab;g.p.hp=Math.max(0,g.p.hp-(d-ab));updHUD();lg(`🐻할퀴기${d-ab}!`);shakeStage(false)}}},
+  orb_walker:{n:'구체보행기',i:'🔴',hp:75,pat:['atk','burn_beam','atk','burn_beam'],dmg:12,bAmt:0,rw:19,t:'n',act2:true,onIntent:(g,e)=>{if(e.intent==='burn_beam'){const d=8;const ab=Math.min(g.p.block,d);g.p.block-=ab;g.p.hp=Math.max(0,g.p.hp-(d-ab));SE(g.p,'burn',2);updHUD();lg(`🔴화염광선! ${d-ab}피해+화상2`);Audio_.sfx('fire')}}},
+  chosen:{n:'선택받은자',i:'🧿',hp:70,pat:['hex_drain','atk','atk','def'],dmg:11,bAmt:8,rw:19,t:'n',act2:true,onIntent:(g,e)=>{if(e.intent==='hex_drain'){SE(g.p,'weak',2);e.hp=Math.min(e.maxHp,e.hp+6);lg('🧿기력 흡수! 약화2+적HP+6')}}},
+  // ── Act 3 일반 ──
+  maw:{n:'거대아귀',i:'👄',hp:130,pat:['roar','atk','atk','drool','atk'],dmg:18,bAmt:0,rw:24,t:'n',act3:true,onIntent:(g,e)=>{if(e.intent==='roar'){e.str=(e.str||0)+3;lg('👄포효! 근력+3');Audio_.sfx('buff')}if(e.intent==='drool'){SE(g.p,'vuln',2);lg('👄침흘리기! 취약2')}}},
+  spire_beast:{n:'첨탑야수',i:'🦣',hp:110,pat:['atk','charge_up','stomp','def'],dmg:14,bAmt:10,rw:24,t:'n',act3:true,onIntent:(g,e)=>{if(e.intent==='charge_up'){e.str=(e.str||0)+2;BLE(e,8);lg('🦣돌진준비...')}if(e.intent==='stomp'){const d=24+(e.str||0);const ab=Math.min(g.p.block,d);g.p.block-=ab;g.p.hp=Math.max(0,g.p.hp-(d-ab));updHUD();lg(`🦣짓밟기! ${d-ab}피해`);Audio_.sfx('heavy');shakeStage(true)}}},
+  writhing_mass:{n:'꿈틀덩어리',i:'🧬',hp:120,pat:['atk','def','malware','atk'],dmg:15,bAmt:12,rw:24,t:'n',act3:true,onIntent:(g,e)=>{if(e.intent==='malware'){g.disc.push({...C.curse_wound});SE(g.p,'weak',1);lg('🧬기생! 저주+약화')}}},
+  // ── Act 3 엘리트 ──
+  giant_head:{n:'거대두상',i:'🗿',hp:180,pat:['glare','glare','count','atk'],dmg:13,bAmt:0,rw:45,t:'e',act3:true,onIntent:(g,e)=>{if(e.intent==='glare'){SE(g.p,'weak',1);lg('🗿노려보기! 약화1')}if(e.intent==='count'){e.dmg+=4;lg('🗿카운트다운... 공격력+4');Audio_.sfx('phase')}}},
+  nemesis:{n:'네메시스',i:'🎭',hp:160,pat:['burn6','atk','def','burn6','atk'],dmg:20,bAmt:14,rw:45,t:'e',act3:true,onIntent:(g,e)=>{if(e.intent==='burn6'){SE(g.p,'burn',3);lg('🎭업화! 화상3');Audio_.sfx('fire')}}},
   // ── Act 1 엘리트 ──
   gremlin_nob:{n:'악당고블린',i:'👹',hp:95,pat:['bellow','atk','atk','atk','atk'],dmg:16,rw:25,t:'e',onIntent:(g,e)=>{if(e.intent==='bellow'){e.str=(e.str||0)+3;lg('👹포효!');Audio_.sfx('buff')}}},
   lagavulin:{n:'라가불린',i:'👾',hp:120,pat:['sleep','sleep','sleep','atk','atk'],dmg:22,bAmt:10,rw:28,t:'e',onIntent:(g,e)=>{if(e.intent==='sleep'){g.p.str=(g.p.str||0)-1;g.p._lagaStr=(g.p._lagaStr||0)+1;lg('😴수면의저주: 근력-1')}}},
@@ -44,6 +55,17 @@ const ENEMIES={
     if(e.intent==='summon'){e.hp=Math.min(e.maxHp,e.hp+20);BLE(e,10);lg('👑망령소환! HP+20')}
     if(e.intent==='curse_call'){g.deck.push({...C.curse_regret});lg('👑저주의부름! 저주추가')}
   },specialHp:(g,e)=>{if(e.phase===undefined)e.phase=0;if(e.hp<140&&e.phase===0){e.phase=1;e.str=(e.str||0)+4;e.dmg+=3;lg('👑분노한왕!근력+4,공격+3');Audio_.sfx('phase');shakeStage(true);renderEnemy()}}},
+  // ── Act 3 최종 보스 ──
+  corrupt_heart:{n:'타락한 심장',i:'🫀',hp:400,phases:[300,180,80,0],pat:['debilitate','blood_shots','atk','buff','blood_shots','atk'],dmg:20,bAmt:0,rw:100,t:'boss',act3:true,onIntent:(g,e)=>{
+    if(e.intent==='debilitate'){SE(g.p,'vuln',2);SE(g.p,'weak',2);SE(g.p,'burn',2);g.disc.push({...C.curse_wound});lg('🫀쇠약의 파동! 취약+약화+화상+저주');Audio_.sfx('fire');flashScreen('rgba(255,30,60,.3)',250)}
+    if(e.intent==='blood_shots'){let total=0;for(let i=0;i<3;i++){const d=7+(e.str||0);const ab=Math.min(g.p.block,d);g.p.block-=ab;total+=d-ab}g.p.hp=Math.max(0,g.p.hp-total);updHUD();lg(`🫀피의 연사! 7×3 (${total}피해)`);shakeStage(true)}
+    if(e.intent==='buff'){e.str=(e.str||0)+2;BLE(e,20);lg('🫀심장 박동... 근력+2 막기+20');Audio_.sfx('phase')}
+  },specialHp:(g,e)=>{if(e.phase===undefined)e.phase=0;if(e.hp<(e.phases||[])[e.phase]&&e.phase<3){e.phase++;e.str=(e.str||0)+2;e.dmg+=2;lg(`🫀박동 가속! 페이즈${e.phase+1}`);Audio_.sfx('phase');shakeStage(true);flashScreen('rgba(255,40,80,.35)',300);renderEnemy()}}},
+  awakened_one:{n:'각성자',i:'🌟',hp:350,phases:[200,0],pat:['dark_echo','atk','sludge','atk','regen'],dmg:18,bAmt:10,rw:100,t:'boss',act3:true,onIntent:(g,e)=>{
+    if(e.intent==='dark_echo'){const d=20+(e.str||0);const ab=Math.min(g.p.block,d);g.p.block-=ab;g.p.hp=Math.max(0,g.p.hp-(d-ab));updHUD();lg(`🌟암흑의 메아리! ${d-ab}피해`);Audio_.sfx('heavy');shakeStage(true);flashScreen('rgba(120,60,255,.3)',220)}
+    if(e.intent==='sludge'){g.disc.push({...C.curse_regret});lg('🌟오물! 저주 추가')}
+    if(e.intent==='regen'){e.hp=Math.min(e.maxHp,e.hp+15);lg('🌟재생... HP+15')}
+  },specialHp:(g,e)=>{if(e.phase===undefined)e.phase=0;if(e.hp<200&&e.phase===0){e.phase=1;e.str=(e.str||0)+5;e.hp=Math.min(e.maxHp,e.hp+50);lg('🌟각성!! 근력+5 HP+50');Audio_.sfx('phase');shakeStage(true);flashScreen('rgba(255,255,120,.4)',350);renderEnemy()}}},
 };
 // ── 보스 정예화(Empowered) 변이: 확률적으로 강화판 보스가 등장 ──
 const EMPOWER_PREFIXES=['타락한','광폭화된','각성한','심연의','폭주하는'];
@@ -54,12 +76,15 @@ function maybeEmpowerBoss(eid,def){
   return {empowered:true,prefix};
 }
 // ── 동적 분기 지도 생성 ──
-const ACT1_ENEMIES=['slime_s','cultist','jaw_worm','fungi','snake','acid_slime','spire_growth','sentry'];
-const ACT2_ENEMIES=['centurion','mystic','torch_head','bear','sentry','snake','cultist'];
+const ACT1_ENEMIES=['slime_s','cultist','jaw_worm','fungi','snake','acid_slime','spire_growth','sentry','looter','gremlin_wizard'];
+const ACT2_ENEMIES=['centurion','mystic','torch_head','bear','sentry','snake','cultist','orb_walker','chosen'];
+const ACT3_ENEMIES=['maw','spire_beast','writhing_mass','orb_walker','chosen','bear'];
 const ACT1_ELITES=['gremlin_nob','lagavulin','champ'];
 const ACT2_ELITES=['gremlin_leader','taskmaster'];
+const ACT3_ELITES=['giant_head','nemesis'];
 const ACT1_BOSSES=['guardian','hexaghost','slime_boss','mirror_wraith','time_eater'];
 const ACT2_BOSSES=['collector','automaton','rift_lord','wraith_king'];
+const FINAL_BOSSES=['corrupt_heart','awakened_one'];
 
 // 보물방(고위험 변형 전투, 클리어시 확정 유물+골드) 노드 타입: 't'
 function genMap(){
@@ -120,7 +145,25 @@ function genMap(){
     return {t:'boss',e,empowered:emp.empowered,empPrefix:emp.prefix};
   }));
 
-  const fullMap=[...act1,...act2];
+  // ── Act 3: 최종장 (엘리트 비중 높음, 마지막은 최종 보스 단독) ──
+  const act3=[];
+  const act3Pool=['b','b','b','el','el','r','r','s','ev'];
+  for(let f=0;f<5;f++){
+    let picks=wshuffle(act3Pool).slice(0,3);
+    // 보스 직전 층엔 모닥불 1개 보장 (최종전 준비)
+    if(f===4&&!picks.includes('r'))picks[Math.floor(Math.random()*3)]='r';
+    act3.push(picks.map(t=>{
+      if(t==='b')return {t:'b',e:rnd(ACT3_ENEMIES)};
+      if(t==='el')return {t:'el',e:rnd(ACT3_ELITES)};
+      if(t==='r')return {t:'r'};
+      if(t==='s')return {t:'s'};
+      return {t:'ev'};
+    }));
+  }
+  // 최종 보스: 단독 노드 (둘 중 하나가 무작위로 기다림)
+  act3.push([{t:'boss',e:rnd(FINAL_BOSSES),final:true}]);
+
+  const fullMap=[...act1,...act2,...act3];
 
   // 보물방: Act1/Act2에 각 1개씩 무작위 위치(전투 노드)를 보물방으로 변환
   function plantTreasure(floors, range){
@@ -135,6 +178,7 @@ function genMap(){
   }
   plantTreasure(fullMap,[1,7]);
   plantTreasure(fullMap,[9,13]);
+  plantTreasure(fullMap,[15,20]);
 
   return fullMap;
 }

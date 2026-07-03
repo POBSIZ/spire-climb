@@ -59,6 +59,8 @@ function startTurn(){
   // ice_cream: 첫 턴에만 이월 에너지 추가 (maxEn 변경 없음)
   if(G.turn===1&&G._iceCreamBonus){G.en=Math.min(G.maxEn+G._iceCreamBonus,G.en+G._iceCreamBonus);G._iceCreamBonus=0;}
   if(G.p.demonForm){G.p.str+=(G.p.demonForm===2?3:2);Audio_.sfx('buff')}
+  // 광폭화 파워: 매턴 에너지 추가
+  if(G.p.berserk){G.en=Math.min(G.maxEn+G.p.berserk,G.en+G.p.berserk);lg('🤬광폭화: 에너지+'+G.p.berserk)}
   // predator 이월 드로
   if(G.p.predator){DR(G,G.p.predator);lg('🐆 포식자: +'+G.p.predator+'장!');G.p.predator=0}
   // 영구 마나 (consume 카드)
@@ -131,8 +133,10 @@ function enemyTurn(){
     Audio_.sfx(act>=16?'heavy':'hit');
     const ps=document.getElementById('p-sprite');if(ps){ps.classList.remove('hit-anim');void ps.offsetWidth;ps.classList.add('hit-anim')}
     FX.rel('p-sprite','#e04040',12,{speed:3});
-    floatTxt('p-sprite','-'+Math.round(act),'#ff5252');
+    floatTxt('p-sprite','-'+Math.round(act),'#ff5252',{size:Math.min(34,20+Math.floor(act/3))});
+    if(act>=16)flashScreen('rgba(255,40,40,.25)',200);
     if(act>=12)shakeStage(true);else if(act>0)shakeStage(false);
+    if(act===0&&d>0){floatTxt('p-sprite','막음!','#78c8ff',{size:18});Audio_.sfx('block')}
     if(G.p.statuses&&G.p.statuses.thorns){e.hp=Math.max(0,e.hp-G.p.statuses.thorns);lg('🌵 가시!')}
     // caltrops (이번 턴에 건 독은 이번 턴 틱에서 제외하기 위해 별도 플래그 사용)
     if(G.p.caltrops&&act>0){SE(e,'poison',G.p.caltrops);G._caltropsAppliedThisTurn=true;lg('🔩쇠못!독+'+G.p.caltrops)}
@@ -202,11 +206,16 @@ function winBattle(){
   setTimeout(()=>{
     const nextFloorIdx=G.floor+1;
     if(nextFloorIdx>=MAP_LAYOUT.length){showVictory();return}
-    // Act 경계(9층=Act1보스)에서 퍼크 선택
+    // Act 경계(Act1/Act2 보스 클리어)에서 퍼크 선택
     const isBossFloor=MAP_LAYOUT[G.floor]?.some(n=>n.t==='boss');
-    const nextIsAct2=nextFloorIdx===9; // Act1 보스(index 8) 클리어 후
+    const nextIsAct2=nextFloorIdx===9;  // Act1 보스(index 8) 클리어 후
+    const nextIsAct3=nextFloorIdx===15; // Act2 보스(index 14) 클리어 후
     if(isBossFloor&&nextIsAct2&&!G.p.perks?.act1done){
       G.p.perks=G.p.perks||{};G.p.perks.act1done=true;
+      Audio_.sfx('win');
+      showPerkSelect();
+    } else if(isBossFloor&&nextIsAct3&&!G.p.perks?.act2done){
+      G.p.perks=G.p.perks||{};G.p.perks.act2done=true;
       Audio_.sfx('win');
       showPerkSelect();
     } else {

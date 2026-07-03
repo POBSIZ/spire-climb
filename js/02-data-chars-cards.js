@@ -81,6 +81,17 @@ const C={
   curse_wound:{id:'curse_wound',n:'상처',c:0,t:'curse',i:'🩸',d:'손패에있으면HP-1/턴',fn:()=>{}},
   curse_clumsy:{id:'curse_clumsy',n:'둔함',c:0,t:'curse',i:'🐢',d:'손패에있으면뽑을때버림',fn:()=>{}},
 
+  // ── 신규 카드 (콘텐츠 확장) ──
+  uppercut:{id:'uppercut',n:'어퍼컷',c:2,t:'atk',i:'🥊',d:'13피해+약화1+취약1',ch:'warrior',fn:(g,e)=>{D(g,e,13);SE(e,'weak',1);SE(e,'vuln',1)},upfn:(g,e)=>{D(g,e,13);SE(e,'weak',2);SE(e,'vuln',2)}},
+  sword_boomerang:{id:'sword_boomerang',n:'검부메랑',c:1,t:'atk',i:'🪃',d:'3피해×3회',ch:'warrior',fn:(g,e)=>{D(g,e,3,false);D(g,e,3,false);D(g,e,3)},upfn:(g,e)=>{D(g,e,3,false);D(g,e,3,false);D(g,e,3,false);D(g,e,3)}},
+  berserk:{id:'berserk',n:'광폭화',c:0,t:'pwr',i:'🤬',d:'자신 취약2, 매턴 에너지+1',ch:'warrior',fn:(g,e)=>{SE(g.p,'vuln',2);g.p.berserk=(g.p.berserk||0)+1;lg('🤬광폭화! 매턴 에너지+1');Audio_.sfx('buff')},upfn:(g,e)=>{SE(g.p,'vuln',1);g.p.berserk=(g.p.berserk||0)+1;Audio_.sfx('buff')}},
+  blade_dance:{id:'blade_dance',n:'칼춤',c:1,t:'atk',i:'🔪',d:'4피해×3+콤보+1',ch:'rogue',fn:(g,e)=>{D(g,e,4,false);D(g,e,4,false);D(g,e,4);g.combo++;updCombo()},upfn:(g,e)=>{D(g,e,6,false);D(g,e,6,false);D(g,e,6);g.combo++;updCombo()}},
+  expertise:{id:'expertise',n:'숙련',c:1,t:'skl',i:'🎓',d:'손패가 6장이 될 때까지 드로',ch:'rogue',fn:(g,e)=>{const n=Math.max(0,6-g.hand.length);if(n)DR(g,n)},upfn:(g,e)=>{const n=Math.max(0,7-g.hand.length);if(n)DR(g,n)}},
+  terror:{id:'terror',n:'공포',c:1,t:'skl',i:'😱',d:'적에게 취약5 (소멸)',ch:'rogue',exhaust:true,fn:(g,e)=>{SE(e,'vuln',5);lg('😱공포!')},upfn:(g,e)=>{SE(e,'vuln',7);lg('😱공포+!')}},
+  frost_nova:{id:'frost_nova',n:'서리폭발',c:2,t:'atk',i:'🧊',d:'10피해+빙결2+마나+1',ch:'mage',fn:(g,e)=>{D(g,e,10+(g.p.zapStacks||0)*3);SE(e,'frozen',2);g.p.zapStacks=(g.p.zapStacks||0)+1;Audio_.sfx('freeze')},upfn:(g,e)=>{D(g,e,14+(g.p.zapStacks||0)*4);SE(e,'frozen',3);g.p.zapStacks=(g.p.zapStacks||0)+1;Audio_.sfx('freeze')}},
+  mana_surge:{id:'mana_surge',n:'마나쇄도',c:0,t:'skl',i:'💠',d:'마나+2 (소멸)',ch:'mage',exhaust:true,fn:(g,e)=>{g.p.zapStacks=(g.p.zapStacks||0)+2;lg('💠마나+2!');Audio_.sfx('buff')},upfn:(g,e)=>{g.p.zapStacks=(g.p.zapStacks||0)+3;Audio_.sfx('buff')}},
+  first_aid:{id:'first_aid',n:'응급처치',c:1,t:'skl',i:'🩹',d:'HP+6 (소멸)',exhaust:true,fn:(g,e)=>{g.p.hp=Math.min(g.p.maxHp,g.p.hp+6);updHUD();Audio_.sfx('heal')},upfn:(g,e)=>{g.p.hp=Math.min(g.p.maxHp,g.p.hp+9);updHUD();Audio_.sfx('heal')}},
+
   // ── 밸런스 보완 신규 카드 ──
   power_through:{id:'power_through',n:'인내',c:1,t:'skl',i:'💪',d:'막기24, 저주2장 손패추가',ch:'warrior',r:'u',fn:(g,e)=>{g.hand.push({...C.curse_pain},{...C.curse_pain});BL(g,24);lg('💪인내! 막기24')},upfn:(g,e)=>{g.hand.push({...C.curse_pain});BL(g,28);lg('💪인내+! 막기28')}},
   backstab2:{id:'backstab2',n:'독침',c:1,t:'atk',i:'🎯',d:'6피해+독2, 콤보당+독1',ch:'rogue',r:'u',fn:(g,e)=>{D(g,e,6);SE(e,'poison',2+(g.combo||0));Audio_.sfx('poison')},upfn:(g,e)=>{D(g,e,9);SE(e,'poison',3+(g.combo||0));Audio_.sfx('poison')}},
@@ -92,8 +103,8 @@ const C={
 // ── 카드 등급 매핑 ──
 const CARD_RARITY={};
 (function(){
-  const rare=new Set(['limit_break','demon_form','reaper','fiend_fire','impervious','offering','whirlwind','meteor','fireball','ball_lightning','consume','chaos','poison_blade','backstab','predator','glass_knife','unload','finisher','dual_wield','corruption','blood_for_blood','wild_strike','overload','adrenaline']);
-  const uncommon=new Set(['bash','clothesline','rampage','pommel','entrench','armaments','twin_strike','spot_weakness','headbutt','shrug','burning_pact','feel_no_pain','second_wind','iron_wave','body_slam','dodge','smoke_screen','acrobatics','caltrops','tactician','bouncing_flask','blizzard','thunder_clap','rainbow','warcry','darkness','skim','inflame','flex','quick_slash','iron_bar','reckless_charge','true_grit','zap','barrier','power_through','backstab2']);
+  const rare=new Set(['limit_break','demon_form','reaper','fiend_fire','impervious','offering','whirlwind','meteor','fireball','ball_lightning','consume','chaos','poison_blade','backstab','predator','glass_knife','unload','finisher','dual_wield','corruption','blood_for_blood','wild_strike','overload','adrenaline','berserk','mana_surge']);
+  const uncommon=new Set(['bash','clothesline','rampage','pommel','entrench','armaments','twin_strike','spot_weakness','headbutt','shrug','burning_pact','feel_no_pain','second_wind','iron_wave','body_slam','dodge','smoke_screen','acrobatics','caltrops','tactician','bouncing_flask','blizzard','thunder_clap','rainbow','warcry','darkness','skim','inflame','flex','quick_slash','iron_bar','reckless_charge','true_grit','zap','barrier','power_through','backstab2','uppercut','blade_dance','expertise','terror','frost_nova']);
   Object.keys(C).forEach(id=>{
     C[id].r=rare.has(id)?'r':uncommon.has(id)?'u':'c';
   });
