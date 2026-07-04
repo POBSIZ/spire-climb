@@ -90,10 +90,31 @@ function nextFloor(){
     ['hen','에너지','현재 에너지 / 최대 에너지','매 턴 초기화, 카드 사용 시 소비'],
     ['hdk','덱','덱 총 카드 수','클릭하면 덱 확인'],
     ['hgd','골드','보유 골드','상점에서 카드·유물·포션 구매'],
-    ['hfl','층','현재 층 / 15층','Act 1: 1~9층, Act 2: 10~15층'],
+    ['hfl','층','현재 층 / 21층','Act1: 1~9 · Act2: 10~15 · Act3: 16~21층'],
     ['hasc','승천','현재 승천 레벨','높을수록 게임이 어려워집니다'],
   ];
   hudTips.forEach(([id,n,d,s])=>{const el=document.getElementById(id);if(el?.parentElement)GT.bind(el.parentElement,n,d,s)});
+}
+/* 덱에서 카드 1장을 고르는 공용 선택 UI (상점 제거/강화·이벤트용)
+   filter를 주면 해당 카드만 선택 가능(나머지는 흐리게) */
+function openCardPicker(title,onPick,onCancel,filter){
+  deckMode=null;
+  document.getElementById('deck-title').textContent=title;
+  const closeBtn=document.getElementById('deck-close-btn');
+  closeBtn.textContent='취소';
+  closeBtn.onclick=()=>{deckMode=null;onCancel()};
+  showScreen('deck-screen');
+  const grid=document.getElementById('deck-grid');grid.innerHTML='';
+  [...G.deck].sort((a,b)=>a.t.localeCompare(b.t)).forEach(c=>{
+    const el=mkCard(c);
+    if(filter&&!filter(c)){el.classList.add('grey');}
+    else{
+      el.onclick=()=>{Audio_.sfx('card');onPick(c)};
+      el.style.outline='1px solid #50e07050';
+    }
+    GT.bind(el,c.n,colorizeKeywords(c.d||''),filter&&!filter(c)?'선택 불가':'클릭하여 선택');
+    grid.appendChild(el);
+  });
 }
 function showShop(){
   G.phase='shop';showScreen('shop-screen');
@@ -135,23 +156,28 @@ function showShop(){
     if(r.classList.contains('sold'))return;
     if(G.gold<75){lg('💸 골드 부족!');Audio_.sfx('click');return}
     if(G.deck.length<=1){lg('⚠️ 덱이 너무 적어 더 이상 제거할 수 없습니다');Audio_.sfx('click');return}
-    G.gold-=75;const i=Math.floor(Math.random()*G.deck.length);const removed=G.deck.splice(i,1)[0];
-    r.classList.add('sold');updHUD();Audio_.sfx('coin');
-    lg(`✂️ ${removed.n} 제거됨`);
+    openCardPicker('✂️ 제거할 카드 선택 (💰75)',c=>{
+      G.gold-=75;G.deck.splice(G.deck.indexOf(c),1);
+      r.classList.add('sold');updHUD();Audio_.sfx('coin');
+      lg(`✂️ ${c.n} 제거됨`);showScreen('shop-screen');
+    },()=>showScreen('shop-screen'));
   };
-  GT.bind(r,'카드 제거','덱에서 카드 1장을 영구 제거합니다','💰75 · 덱을 얇게 만들어 좋은 카드를 더 자주 뽑습니다');
+  GT.bind(r,'카드 제거','원하는 카드 1장을 골라 영구 제거합니다','💰75 · 덱을 얇게 만들어 좋은 카드를 더 자주 뽑습니다');
   g.appendChild(r);
   // ── 카드 강화 서비스 ──
   const upSvc=document.createElement('div');upSvc.className='sitem';
   upSvc.innerHTML=`<div style="font-size:20px">⬆️</div><div class="sn">카드 강화</div><div class="sn" style="color:#8878a8;font-size:8.5px;margin:1px 0">덱 카드 1장 즉시 강화</div><div class="sp">💰90</div>`;
   upSvc.onclick=()=>{
-    if(G.gold>=90&&!upSvc.classList.contains('sold')){
-      const upg=G.deck.filter(c=>!c.upgraded&&(C[c.id]?.up||C[c.id]?.upfn));
-      if(upg.length){G.gold-=90;upCard(upg[Math.floor(Math.random()*upg.length)]);upSvc.classList.add('sold');updHUD();Audio_.sfx('levelup');lg('⬆️ 카드 강화!');}
-      else lg('⚠️ 강화 가능한 카드 없음');
-    } else if(G.gold<90){lg('💸 골드 부족!');}
+    if(upSvc.classList.contains('sold'))return;
+    if(G.gold<90){lg('💸 골드 부족!');Audio_.sfx('click');return}
+    if(!G.deck.some(isUpgradeable)){lg('⚠️ 강화 가능한 카드 없음');return}
+    openCardPicker('⬆️ 강화할 카드 선택 (💰90)',c=>{
+      G.gold-=90;upCard(c);
+      upSvc.classList.add('sold');updHUD();Audio_.sfx('levelup');
+      lg(`⬆️ ${c.n} 강화!`);showScreen('shop-screen');
+    },()=>showScreen('shop-screen'),isUpgradeable);
   };
-  GT.bind(upSvc,'카드 강화','덱의 강화 가능한 카드 1장을 무작위로 강화합니다','💰90');
+  GT.bind(upSvc,'카드 강화','원하는 카드 1장을 골라 강화합니다','💰90');
   g.appendChild(upSvc);
   // ── 저주 제거 서비스 ──
   const cn=G.deck.filter(c=>c.t==='curse').length;
@@ -208,8 +234,9 @@ function showEvent(){
       Audio_.sfx('click');
       document.querySelectorAll('.ev-btn').forEach(b=>{b.disabled=true;b.style.opacity='.5';b.style.pointerEvents='none';});
       btn.style.opacity='1';btn.style.borderColor='#ffd84a';btn.style.boxShadow='0 0 12px rgba(255,216,74,.4)';
-      o.fn(G);updHUD();
-      setTimeout(()=>{nextFloor();},900); // 효과 로그를 볼 시간 확보
+      const res=o.fn(G);updHUD();
+      // 'defer' 반환 시 자동 진행하지 않음 (카드 선택 UI 등이 직접 nextFloor 호출)
+      if(res!=='defer')setTimeout(()=>{nextFloor();},900); // 효과 로그를 볼 시간 확보
     };
     ch.appendChild(btn);
   });

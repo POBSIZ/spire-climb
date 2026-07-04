@@ -16,9 +16,13 @@ function _doBattle(eid,isTreasure,isEmpowered,empPrefix){
   // 정예화 변이: HP+35%, 공격력+20%, 보상 골드+40%
   const empHpMul=isEmpowered?1.35:1;
   const empDmgMul=isEmpowered?1.2:1;
-  const totalHpMul=treasureHpMul*empHpMul;
+  // 난이도·승천·변이 배율 — 맵 툴팁에 표기만 되고 실제 전투엔 미적용이던 것을 적용
+  const diffMul=DIFF_CFG[G.diff||0]?.emMul||1;
+  const ascMul=getAscEnemyMul(def.t==='boss'?'boss':def.t==='e'?'e':'n');
+  const mutMul=G._mutantHpMul||1;
+  const totalHpMul=treasureHpMul*empHpMul*diffMul*ascMul*mutMul;
   G.enemy={...def,id:eid,hp:Math.round(def.hp*totalHpMul),maxHp:Math.round(def.hp*totalHpMul),block:0,statuses:{},patIdx:0,str:0,intent:def.pat[0],
-    dmg:def.dmg?Math.round(def.dmg*empDmgMul):def.dmg,
+    dmg:def.dmg?Math.round(def.dmg*empDmgMul*getAscDmgMul()):def.dmg,
     n:isEmpowered?`${empPrefix||'강화된'} ${def.n}`:def.n};
   G.p.block=0;G.p.statuses={};G.ramp=0;G.combo=0;G.turn=0;
   G.cardsPlayedThisTurn=0;G.glassCount=0;
@@ -74,7 +78,7 @@ function startTurn(){
   // 영구 마나 (consume 카드)
   if(G.p.permZap){G.p.zapStacks=(G.p.zapStacks||0)+G.p.permZap}
   G.relics.filter(r=>r.ev==='turnStart').forEach(r=>r.fn&&r.fn(G));
-  DR(G,5);
+  DR(G,5-(G._drawPenalty||0));
   // 저주 처리
   G.hand.filter(c=>c.id==='curse_pain').forEach(()=>{G.p.block=Math.max(0,G.p.block-1)});
   G.hand.filter(c=>c.id==='curse_wound').forEach(()=>{G.p.hp=Math.max(0,G.p.hp-1);updHUD()});

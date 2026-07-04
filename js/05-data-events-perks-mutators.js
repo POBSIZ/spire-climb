@@ -36,6 +36,24 @@ const EVENTS=[
     {l:'카드 제거 2장 (무료)',fn:g=>{for(let i=0;i<2;i++){if(g.deck.length>1){const idx=Math.floor(Math.random()*g.deck.length);g.deck.splice(idx,1)}}lg('💠2장제거!')}},]},
   {title:'하늘에서 내린 은총',ico:'☀️',desc:'빛이 쏟아져 내려온다.\n무언가 좋은 일이 일어날 것 같다.',opts:[
     {l:'받아들이기',fn:g=>{const r=Math.random();if(r<.33){g.p.hp=Math.min(g.p.maxHp,g.p.hp+20);updHUD();lg('☀️HP+20!')}else if(r<.66){g.gold+=50;updHUD();lg('☀️골드+50!')}else{addRandRelic(g)}}},]},
+  {title:'카드 장인',ico:'🛠️',desc:'떠돌이 장인이 작업대를 펼쳤다.\n"덱을 다듬어 드리지. 원하는 쪽을 고르게."',opts:[
+    {l:'카드 1장 선택 제거',fn:g=>{
+      if(g.deck.length<=1){lg('덱이 너무 얇습니다');return}
+      openCardPicker('🛠️ 제거할 카드 선택',c=>{g.deck.splice(g.deck.indexOf(c),1);lg(`✂️ ${c.n} 제거!`);Audio_.sfx('coin');updHUD();nextFloor()},()=>nextFloor());
+      return 'defer'}},
+    {l:'카드 1장 복제',fn:g=>{
+      openCardPicker('📋 복제할 카드 선택',c=>{g.deck.push({...c});lg(`📋 ${c.n} 복제!`);Audio_.sfx('card');updHUD();nextFloor()},()=>nextFloor());
+      return 'defer'}}]},
+  {title:'수상한 상인',ico:'🕵️',desc:'후드를 뒤집어쓴 상인이 속삭인다.\n"가진 금화의 절반... 그만한 가치는 있소."',opts:[
+    {l:'골드 절반 → 유물 획득',fn:g=>{const cost=Math.floor(g.gold/2);if(cost<10){lg('상인이 코웃음쳤다... (골드 부족)');return}g.gold-=cost;addRandRelic(g);updHUD();lg(`🕵️ -${cost}골드`)}},
+    {l:'골드 30% → 포션 2개',fn:g=>{const cost=Math.floor(g.gold*.3);if(cost<10){lg('상인이 코웃음쳤다... (골드 부족)');return}g.gold-=cost;addPotion(g);addPotion(g);updHUD();lg(`🕵️ -${cost}골드`)}},
+    {l:'거절',fn:()=>lg('상인이 어둠 속으로 사라졌다')}]},
+  {title:'시간의 균열',ico:'🌌',desc:'공간이 갈라진 틈으로 다른 시간대가 보인다.\n뛰어들면 더 강해진 자신이 될 수 있을 것 같다.',opts:[
+    {l:'뛰어들기 (최대HP-7, 카드 2장 강화)',fn:g=>{
+      g.p.maxHp=Math.max(10,g.p.maxHp-7);g.p.hp=Math.min(g.p.maxHp,g.p.hp);
+      let n=0;const upg=()=>{const arr=g.deck.filter(isUpgradeable);if(arr.length){upCard(arr[Math.floor(Math.random()*arr.length)]);n++}};upg();upg();
+      updHUD();lg(n?`🌌 카드 ${n}장 강화! (최대HP-7)`:'🌌 강화할 카드가 없었다... (최대HP-7)')}},
+    {l:'무시',fn:()=>lg('균열이 닫혔다')}]},
 ];
 
 
@@ -107,6 +125,12 @@ const MUTATORS=[
   {id:'thin_deck',n:'정제된 덱',i:'🎴',risk:'시작 카드 2장 제거',reward:'모든 카드 보상에 희귀 확률 2배',
     desc:'얇고 날카로운 덱을 지향합니다.',
     onStart:g=>{for(let i=0;i<2&&g.deck.length>3;i++){const idx=Math.floor(Math.random()*g.deck.length);g.deck.splice(idx,1);}g._rareBoost=true;}},
+  {id:'berserk_world',n:'광폭한 세계',i:'🌋',risk:'모든 적 HP +15%',reward:'크리티컬 확률 +10%p',
+    desc:'모두가 미쳐 날뛰는 세계 — 한 방의 짜릿함이 커집니다.',
+    onStart:g=>{g._mutantHpMul=1.15;g._critBoost=true;}},
+  {id:'heavy_armor',n:'중갑 등반',i:'🐢',risk:'매 턴 드로 -1장',reward:'민첩 +2로 시작',
+    desc:'느리게, 그러나 단단하게. 막기 중심 빌드에 유리합니다.',
+    onStart:g=>{g._drawPenalty=1;g.p.dex=(g.p.dex||0)+2;}},
 ];
 let G_MUTATOR=null;
 function rollMutator(){

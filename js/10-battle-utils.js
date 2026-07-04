@@ -37,9 +37,9 @@ function D(g,e,base,doLog=true,ret=false){
   if(g.p.statuses&&g.p.statuses.weak)d=Math.floor(d*.75);
   if(e.statuses&&e.statuses.frozen)d=Math.floor(d*1.25);
   const pn=g.relics.find(r=>r.ev==='attack');if(pn&&pn.fn(g))d*=2;
-  // 크리티컬: 10% 확률로 1.5배 (콤보 3 이상이면 확률 +10%)
+  // 크리티컬: 10% 확률로 1.5배 (콤보 3 이상 +10%, 변이 '광폭한 세계' +10%)
   let crit=false;
-  if(d>0&&Math.random()<(.1+((g.combo||0)>=3?.1:0))){d=Math.floor(d*1.5);crit=true;}
+  if(d>0&&Math.random()<(.1+((g.combo||0)>=3?.1:0)+(g._critBoost?.1:0))){d=Math.floor(d*1.5);crit=true;}
   let act=d;
   if(e.block>0){const ab=Math.min(e.block,d);e.block-=ab;act-=ab}
   e.hp=Math.max(0,e.hp-act);
