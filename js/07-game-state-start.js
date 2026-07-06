@@ -47,7 +47,7 @@ function renderMutatorCard(){
   document.getElementById('mut-risk').textContent=G_MUTATOR.risk?`⚠ ${G_MUTATOR.risk}`:'';
   document.getElementById('mut-reward').textContent=G_MUTATOR.reward?`✦ ${G_MUTATOR.reward}`:'';
 }
-function startGame(){
+function startGame(mode){
   Audio_.init();Audio_.resume();Audio_.startMusic();Audio_.sfx('relic');
   const ch=CHARS[selCharId];
   const dc=DIFF_CFG[G_DIFF];
@@ -62,6 +62,14 @@ function startGame(){
   Object.values(ACHIEVEMENTS).forEach(a=>{a.done=false;if(a.bosses)a.bosses=new Set();});
   STORE.render();
   MAP_LAYOUT=genMap();
+  // 보스 러시 모드: 보스 3연전 전용 맵 + 시작 보너스 (유물 1개 + 골드 80)
+  if(mode==='rush'){
+    MAP_LAYOUT=genBossRushMap();
+    G._bossRush=true;
+    G.gold+=80;
+    addRandRelic(G);
+    lg('👑 보스 러시! 보스 3연전을 돌파하세요');
+  }
   applyAscension(G);
   // 변이 적용 (이번 런의 고유 조건)
   if(G_MUTATOR&&G_MUTATOR.onStart){
@@ -76,7 +84,7 @@ function startGame(){
     ['hen','에너지','현재 에너지 / 최대 에너지','매 턴 초기화, 카드 사용 시 소비'],
     ['hdk','덱','덱 총 카드 수','클릭하면 덱 확인'],
     ['hgd','골드','보유 골드','상점에서 카드·유물·포션 구매'],
-    ['hfl','층','현재 층 / 15층','Act 1: 1~9층, Act 2: 10~15층'],
+    ['hfl','층','현재 층 / '+MAP_LAYOUT.length+'층',mode==='rush'?'보스 러시: 보스 3연전':'Act1: 1~9 · Act2: 10~15 · Act3: 16~21층'],
     ['hasc','승천','현재 승천 레벨','높을수록 게임이 어려워집니다'],
   ];
   hudTips.forEach(([id,n,d,s])=>{const el=document.getElementById(id);if(el?.parentElement)GT.bind(el.parentElement,n,d,s)});

@@ -31,6 +31,14 @@ function _doBattle(eid,isTreasure,isEmpowered,empPrefix){
   G.p.demonForm=0;G.p.berserk=0;G.p.corruption=false;G.p.caltrops=0;
   G.p.painStacks=0;G.p.zapStacks=0;G.p.predator=0;G.p.loseStr=0;
   G.puzzleUsed=false;G.attackedThisTurn=false;G._winPending=false;G._caltropsAppliedThisTurn=false;
+  G._overkillGold=0;G._rerollUsed=false;
+  // 전장 효과: 일반 전투(비보물·비정예화)의 20%에 무작위 필드 적용
+  G.fieldFx=null;
+  if(!isTreasure&&!isEmpowered&&def.t==='n'&&Math.random()<.2){
+    const pool=FIELD_FX.filter(f=>!f.mageOnly||G.charId==='mage');
+    G.fieldFx=pool[Math.floor(Math.random()*pool.length)];
+    setTimeout(()=>lg(`${G.fieldFx.i} 전장 효과: ${G.fieldFx.n} — ${G.fieldFx.d}`),400);
+  }
   // ice_cream 유물: 이월 에너지는 maxEn이 아닌 첫 턴 en 보너스로만 적용
   G._iceCreamBonus=G.p.savedEn||0;G.p.savedEn=0;
   G.draw=shuffle([...G.deck]);G.disc=[];G.hand=[];
@@ -79,7 +87,12 @@ function startTurn(){
   // 영구 마나 (consume 카드)
   if(G.p.permZap){G.p.zapStacks=(G.p.zapStacks||0)+G.p.permZap}
   G.relics.filter(r=>r.ev==='turnStart').forEach(r=>r.fn&&r.fn(G));
-  DR(G,5-(G._drawPenalty||0));
+  // 전장 효과 (턴 시작)
+  if(G.fieldFx){
+    if(G.fieldFx.id==='ember'){SE(G.p,'burn',1);if(G.enemy)SE(G.enemy,'burn',1);lg('🌋 화염지대: 양측 화상+1');}
+    if(G.fieldFx.id==='mana_storm'){G.p.zapStacks=(G.p.zapStacks||0)+1;}
+  }
+  DR(G,5-(G._drawPenalty||0)+(G.fieldFx?.id==='tailwind'?1:0));
   // 저주 처리
   G.hand.filter(c=>c.id==='curse_pain').forEach(()=>{G.p.block=Math.max(0,G.p.block-1)});
   G.hand.filter(c=>c.id==='curse_wound').forEach(()=>{G.p.hp=Math.max(0,G.p.hp-1);updHUD()});
@@ -151,6 +164,9 @@ function enemyTurn(){
   if(e.intent==='atk'||e.intent==='maul'||e.intent==='laser'){
     let d=(e.dmg||10)+(e.str||0);
     if(G.p.statuses&&G.p.statuses.vuln)d=Math.floor(d*1.5);
+    // 전장 효과: 양측 공통 피해 배율
+    if(G.fieldFx?.id==='mist')d=Math.floor(d*.8);
+    if(G.fieldFx?.id==='blood_moon')d=Math.floor(d*1.25);
     let act=d;if(G.p.block>0){const ab=Math.min(G.p.block,d);G.p.block-=ab;act-=ab}
     const liz=G.relics.find(r=>r.ev==='special'&&!r.used);
     if(liz&&act>=G.p.hp){act=Math.max(0,G.p.hp-1);liz.used=true;lg('🦎 도마뱀 꼬리!');Audio_.sfx('relic')}
@@ -213,6 +229,7 @@ function winBattle(){
   if(!G._tookDamage){_bonusGold+=20;_bonusLog.push('✨ 퍼펙트 +20');}
   if(G.enemy?.t==='e'){_bonusGold+=10;_bonusLog.push('💀 엘리트 +10');G._eliteRelic=true;/* 맵 툴팁의 '유물 확정' 약속 이행 */}
   if(G.enemy?.t==='boss'){_bonusGold+=25;_bonusLog.push('👑 보스 +25');}
+  if(G._overkillGold){_bonusGold+=G._overkillGold;_bonusLog.push(`💥 오버킬 +${G._overkillGold}`);}
   // 보물방 보너스: 확정 유물 + 추가 골드
   if(G._treasureBattle){
     _bonusGold+=30;_bonusLog.push('💎 보물방 +30');
@@ -236,7 +253,12 @@ function winBattle(){
     const isBossFloor=MAP_LAYOUT[G.floor]?.some(n=>n.t==='boss');
     const nextIsAct2=nextFloorIdx===9;  // Act1 보스(index 8) 클리어 후
     const nextIsAct3=nextFloorIdx===15; // Act2 보스(index 14) 클리어 후
-    if(isBossFloor&&nextIsAct2&&!G.p.perks?.act1done){
+    if(G._bossRush&&isBossFloor){
+      // 보스 러시: 보스마다 골드 자동 지급 + 퍼크 선택으로 즉시 강화
+      G.gold+=G.rewardGold;updHUD();lg(`💰 골드 +${G.rewardGold}!`);
+      Audio_.sfx('win');
+      showPerkSelect();
+    } else if(isBossFloor&&nextIsAct2&&!G.p.perks?.act1done){
       G.p.perks=G.p.perks||{};G.p.perks.act1done=true;
       Audio_.sfx('win');
       showPerkSelect();

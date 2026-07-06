@@ -183,3 +183,24 @@ function genMap(){
   return fullMap;
 }
 let MAP_LAYOUT=genMap();
+
+/* ── 전장 효과: 일반 전투 일부에 무작위로 적용되는 필드 변수 ── */
+const FIELD_FX=[
+  {id:'ember',n:'화염지대',i:'🌋',d:'매 턴 시작 시 양측에 화상 1이 쌓입니다'},
+  {id:'mist',n:'짙은 안개',i:'🌫️',d:'양측이 주는 피해 20% 감소 — 장기전!'},
+  {id:'blood_moon',n:'핏빛 달',i:'🌕',d:'양측이 주는 피해 25% 증가 — 속전속결!'},
+  {id:'tailwind',n:'순풍',i:'🍃',d:'매 턴 카드를 1장 더 뽑습니다'},
+  {id:'mana_storm',n:'마나 폭풍',i:'💠',d:'매 턴 마나가 1씩 차오릅니다',mageOnly:true},
+];
+
+/* ── 보스 러시 모드: 보스 3연전 (사이에 모닥불/상점) ── */
+function genBossRushMap(){
+  const rnd=a=>a[Math.floor(Math.random()*a.length)];
+  return [
+    [{t:'boss',e:rnd(ACT1_BOSSES)}],
+    [{t:'r'},{t:'s'}],
+    [{t:'boss',e:rnd(ACT2_BOSSES)}],
+    [{t:'r'},{t:'s'}],
+    [{t:'boss',e:rnd(FINAL_BOSSES),final:true}],
+  ];
+}

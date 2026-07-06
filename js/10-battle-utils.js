@@ -36,13 +36,23 @@ function D(g,e,base,doLog=true,ret=false){
   if(e.statuses&&e.statuses.vuln){const vMul=g.relics?.find(r=>r.id==='papers')?1.75:1.5;d=Math.floor(d*vMul);}
   if(g.p.statuses&&g.p.statuses.weak)d=Math.floor(d*.75);
   if(e.statuses&&e.statuses.frozen)d=Math.floor(d*1.25);
+  // 전장 효과: 양측 공통 피해 배율
+  if(g.fieldFx?.id==='mist')d=Math.floor(d*.8);
+  if(g.fieldFx?.id==='blood_moon')d=Math.floor(d*1.25);
   const pn=g.relics.find(r=>r.ev==='attack');if(pn&&pn.fn(g))d*=2;
   // 크리티컬: 10% 확률로 1.5배 (콤보 3 이상 +10%, 변이 '광폭한 세계' +10%)
   let crit=false;
   if(d>0&&Math.random()<(.1+((g.combo||0)>=3?.1:0)+(g._critBoost?.1:0))){d=Math.floor(d*1.5);crit=true;}
   let act=d;
   if(e.block>0){const ab=Math.min(e.block,d);e.block-=ab;act-=ab}
+  const _hpBefore=e.hp;
   e.hp=Math.max(0,e.hp-act);
+  // 오버킬: 처치 시 초과 피해의 절반을 보너스 골드로 (최대 20)
+  if(_hpBefore>0&&e.hp<=0&&act-_hpBefore>=8&&g===G){
+    const ov=Math.min(20,Math.floor((act-_hpBefore)/2));
+    g._overkillGold=(g._overkillGold||0)+ov;
+    floatTxt('e-sprite',`💥오버킬 +${ov}G`,'#ffd84a',{size:20});
+  }
   if(doLog)lg(crit?`💥 크리티컬! ${act} 피해!`:`⚔ ${act} 피해!`);
   checkAchieve('big_hit',act);
   Audio_.sfx(crit?'crit':act>=18?'heavy':'attack');
@@ -158,6 +168,8 @@ function previewCardEffect(card,kindAcrossUpgrade){
     if(eClone.statuses&&eClone.statuses.vuln){const vMul=gClone.relics?.find(r=>r.id==='papers')?1.75:1.5;d=Math.floor(d*vMul);vulnApplied=true;}
     if(gClone.p.statuses&&gClone.p.statuses.weak){d=Math.floor(d*.75);weakApplied=true;}
     if(eClone.statuses&&eClone.statuses.frozen){d=Math.floor(d*1.25);frozenApplied=true;}
+    if(G.fieldFx?.id==='mist')d=Math.floor(d*.8);
+    if(G.fieldFx?.id==='blood_moon')d=Math.floor(d*1.25);
     let act=d;
     if(eClone.block>0){const ab=Math.min(eClone.block,d);eClone.block-=ab;act-=ab;}
     eClone.hp=Math.max(0,eClone.hp-act);

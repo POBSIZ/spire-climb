@@ -170,6 +170,14 @@ function viewPile(which){
   });
 }
 function renderBattle(){renderEnemy();renderPlayer();renderHand();renderOrbs();renderPotions('pot-bar-b');
+  // 전장 효과 배지
+  const ffb=document.getElementById('field-fx-bar');
+  if(ffb){
+    if(G.fieldFx){
+      ffb.innerHTML=`<span class="tag" style="background:rgba(40,20,60,.8);color:#e0c8ff;border:1px solid #6040a0;font-size:11px;padding:3px 10px">${G.fieldFx.i} ${G.fieldFx.n}</span>`;
+      GT.bind(ffb.firstChild,`${G.fieldFx.i} 전장 효과: ${G.fieldFx.n}`,G.fieldFx.d,'이번 전투 동안 지속');
+    } else ffb.innerHTML='';
+  }
   // art_of_war 힌트
   const aow=G.relics?.find(r=>r.id==='art_of_war');
   const btn=document.getElementById('btn-end-turn');

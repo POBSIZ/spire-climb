@@ -70,6 +70,22 @@ function showReward(){
     GT.bind(el,c.n,c.d||'',`${tl}${c.ch?` · ${CHAR_NAME_KO[c.ch]||c.ch}전용`:''}${c.exhaust?' · 소멸':''}`);
     cont.appendChild(el);
   });
+  // 🔄 다시 뽑기: 골드 20으로 카드 선택지를 1회 재굴림
+  let rrBtn=document.getElementById('reroll-btn');
+  if(!rrBtn){
+    rrBtn=document.createElement('button');rrBtn.id='reroll-btn';rrBtn.className='btn btn-skip';
+    rrBtn.style.cssText='margin-top:8px;font-size:12px';
+    cont.parentElement.insertBefore(rrBtn,cont.nextSibling);
+  }
+  rrBtn.style.display=G._rerollUsed?'none':'inline-block';
+  rrBtn.textContent='🔄 다시 뽑기 (💰20)';
+  rrBtn.onclick=()=>{
+    if(G._rerollUsed)return;
+    if(G.gold<20){lg('💸 골드 부족!');Audio_.sfx('click');return}
+    G.gold-=20;G._rerollUsed=true;Audio_.sfx('card');updHUD();
+    showReward();
+  };
+  GT.bind(rrBtn,'다시 뽑기','카드 선택지를 새로 뽑습니다 (전투당 1회)','💰20');
   updHUD();
 }
 function takeGold(){
