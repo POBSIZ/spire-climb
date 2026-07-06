@@ -74,6 +74,8 @@ function showReward(){
 }
 function takeGold(){
   Audio_.sfx('gold');
+  // 유물 선택을 건너뛰고 나가면 플래그를 정리 (다음 보상 화면에 공짜 유물이 남지 않도록)
+  G._eliteRelic=false;G._bossChest=false;G._treasureBattle=false;
   G.gold+=G.rewardGold;updHUD();
   lg(`💰 골드 +${G.rewardGold}!`);
   const stageEl=document.getElementById('stage');
@@ -81,6 +83,8 @@ function takeGold(){
   setTimeout(nextFloor,500);
 }
 function nextFloor(){
+  // 보상 화면 관련 플래그 정리 — 유물 선택을 건너뛴 채 층을 넘어가도 잔류하지 않게
+  G._eliteRelic=false;G._bossChest=false;G._treasureBattle=false;
   G.floor++;
   if(G.floor>=MAP_LAYOUT.length){showVictory();return}
   showScreen('map-screen');renderMap();updHUD();

@@ -59,6 +59,7 @@ function _doBattle(eid,isTreasure,isEmpowered,empPrefix){
   startTurn();
 }
 function startTurn(){
+  G._turnBusy=false;
   G.turn++;G.en=G.maxEn;G.p.block=0;G.combo=0;G.cardsPlayedThisTurn=0;G.p._duelistUsed=false;
   G.attackedThisTurn=false;
   // 전투 시작 막기 보너스 (유물/퍼크/변이) - 첫 턴 막기 리셋 이후 적용
@@ -118,6 +119,9 @@ function playCard(i,el){
 }
 function g_atkAnim(){const ps=document.getElementById('p-sprite');if(ps){ps.classList.remove('atk-anim');void ps.offsetWidth;ps.classList.add('atk-anim')}}
 function endTurn(){
+  // 연타(버튼/E키) 방지 — 적 턴이 중복 실행되면 피해가 두 번 들어감
+  if(G._turnBusy||G.phase!=='battle')return;
+  G._turnBusy=true;
   Audio_.sfx('click');
   if(G.p.loseStr){G.p.str=Math.max(0,G.p.str-G.p.loseStr);G.p.loseStr=0}
   // art_of_war: 공격 카드를 사용하지 않은 턴 종료 시 다음 턴 에너지+1
@@ -207,7 +211,7 @@ function winBattle(){
   if(G.turn<=4){_bonusGold+=15;_bonusLog.push('⚡ 속공(4턴) +15');}
   else if(G.turn<=6){_bonusGold+=8;_bonusLog.push('⚡ 속공(6턴) +8');}
   if(!G._tookDamage){_bonusGold+=20;_bonusLog.push('✨ 퍼펙트 +20');}
-  if(G.enemy?.t==='e'){_bonusGold+=10;_bonusLog.push('💀 엘리트 +10');}
+  if(G.enemy?.t==='e'){_bonusGold+=10;_bonusLog.push('💀 엘리트 +10');G._eliteRelic=true;/* 맵 툴팁의 '유물 확정' 약속 이행 */}
   if(G.enemy?.t==='boss'){_bonusGold+=25;_bonusLog.push('👑 보스 +25');}
   // 보물방 보너스: 확정 유물 + 추가 골드
   if(G._treasureBattle){

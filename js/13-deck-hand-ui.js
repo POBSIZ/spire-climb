@@ -8,7 +8,9 @@ function showDeck(up){
   const subtitle=up?'강화할 카드를 선택하세요 (금테두리)':
     `📚 덱 (${G.deck.length}장) · <span style="color:#ff5a5a">⚔${atkN}</span> <span style="color:#56b4ff">🛡${sklN}</span> <span style="color:#ffd84a">⭐${pwrN}</span>${curN?` <span style="color:#a040d0">💀${curN}</span>`:''}`;
   document.getElementById('deck-title').innerHTML=subtitle;
-  document.getElementById('deck-close-btn').textContent=up?'취소':'닫기';
+  const _closeBtn=document.getElementById('deck-close-btn');
+  _closeBtn.textContent=up?'취소':'닫기';
+  _closeBtn.onclick=closeDeck; // viewPile/openCardPicker가 교체한 핸들러 복원
   showScreen('deck-screen');
   const grid=document.getElementById('deck-grid');grid.innerHTML='';
   [...G.deck].sort((a,b)=>a.t.localeCompare(b.t)).forEach(c=>{
@@ -48,7 +50,11 @@ function closeDeck(){
   deckMode=null;
   const ph=G.prevPhase||'map';
   if(ph==='battle')showScreen('battle-screen');
-  else if(ph==='rest')showScreen('rest-screen');
+  else if(ph==='rest'){
+    showScreen('rest-screen');
+    // 강화 선택을 취소하고 돌아온 경우 — doRest가 꺼둔 버튼을 다시 활성화 (소프트락 방지)
+    document.querySelectorAll('.rest-btn').forEach(b=>{b.disabled=false;b.style.pointerEvents='';b.style.opacity='';});
+  }
   else showScreen('map-screen');
 }
 function mkCard(c){
