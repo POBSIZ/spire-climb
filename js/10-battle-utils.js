@@ -133,11 +133,17 @@ function previewCardEffect(card,kindAcrossUpgrade){
   const fn=card.fn||C[card.id]?.fn;
   if(!fn)return null;
   // 현재 플레이어/적 상태를 복제 (실제 G를 건드리지 않기 위함)
+  // 주의: draw/disc/deck 배열과 손패 카드 객체까지 복사해야 함 — 이전엔 실제 배열을
+  // 참조해서, 전력방출·곡예·무모돌격 등의 미리보기가 렌더링될 때마다 진짜 버림더미에
+  // 카드를 밀어 넣어 리셔플 후 손패에 카드가 반복 증식하는 버그가 있었음
   const gClone={
     ...G,
     p:{...G.p,statuses:{...(G.p.statuses||{})}},
-    hand:[...(G.hand||[])],
-    deck:G.deck, draw:G.draw||[], disc:G.disc||[],
+    hand:(G.hand||[]).map(c=>({...c})),
+    deck:[...(G.deck||[])],
+    draw:(G.draw||[]).map(c=>({...c})),
+    disc:(G.disc||[]).map(c=>({...c})),
+    potions:[...(G.potions||[])],
     relics:G.relics||[],
   };
   const eClone=G.enemy?{...G.enemy,statuses:{...(G.enemy.statuses||{})}}:
@@ -173,18 +179,29 @@ function previewCardEffect(card,kindAcrossUpgrade){
   };
   const fakeDR=(g,n)=>{drawCount+=n;events.push({type:'draw',n});};
   // 전역 함수를 임시 교체 (function 선언은 식별자 재할당, const 객체는 메서드만 교체)
+  // updHUD/renderHand/renderBattle도 반드시 스텁 — 미리보기 중 실제 렌더가 돌면
+  // renderHand→미리보기→updHUD→renderBattle→renderHand… 재귀로 화면이 반복 갱신됨
   const g_D=D, g_BL=BL, g_SE=SE, g_DR=DR, g_lg=lg;
+  const g_updHUD=updHUD, g_renderHand=renderHand, g_renderBattle=renderBattle, g_updCombo=updCombo;
+  const g_exhaust=typeof exhaustCard==='function'?exhaustCard:null;
+  const g_shake=shakeStage, g_flash=typeof flashScreen==='function'?flashScreen:null;
   const g_AudioSfx=Audio_.sfx, g_FXRel=FX.rel, g_FXBurst=FX.burst;
   try{
     D=fakeD; BL=fakeBL; SE=fakeSE; DR=fakeDR;
     lg=()=>{}; // 로그 억제
+    updHUD=()=>{};renderHand=()=>{};renderBattle=()=>{};updCombo=()=>{};
+    shakeStage=()=>{};if(g_flash)flashScreen=()=>{};
+    if(g_exhaust)exhaustCard=()=>{events.push({type:'exhaust'})}; // 유물 부수효과(죽은가지 등) 차단
     Audio_.sfx=()=>{};
     FX.rel=()=>{};FX.burst=()=>{};
     fn(gClone,eClone);
   }catch(err){
-    // 일부 카드는 DOM 의존(예: renderHand) 때문에 실패할 수 있음 — 조용히 무시
+    // 일부 카드는 DOM 의존 때문에 실패할 수 있음 — 조용히 무시
   }finally{
     D=g_D; BL=g_BL; SE=g_SE; DR=g_DR; lg=g_lg;
+    updHUD=g_updHUD; renderHand=g_renderHand; renderBattle=g_renderBattle; updCombo=g_updCombo;
+    shakeStage=g_shake;if(g_flash)flashScreen=g_flash;
+    if(g_exhaust)exhaustCard=g_exhaust;
     Audio_.sfx=g_AudioSfx; FX.rel=g_FXRel; FX.burst=g_FXBurst;
   }
   return {events,totalDmg,totalBlock,drawCount};
