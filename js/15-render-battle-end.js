@@ -227,6 +227,10 @@ function gameOver(){
     `HP: ${Math.round(G.p.hp)}/${Math.round(G.p.maxHp)} · 골드: ${Math.round(G.gold)} · 덱: ${G.deck.length}장<br>`+
     `유물: ${G.relics.length}개 · 퍼크: ${(G.p.perkList||[]).length}개<br><br>`+
     `<span style="font-size:11px;color:#5050a0;background:rgba(80,40,0,.2);padding:6px 10px;border-radius:6px;display:inline-block">💡 ${hint}</span>`;
+  // 영혼 조각 정산 (패배해도 층수만큼 획득)
+  const shards=awardShards(false);
+  if(shards>0)document.getElementById('ov-msg').innerHTML+=`<br><br><span style="color:#c8a6ff;font-size:12px">🔮 영혼 조각 +${shards} (보유 ${getShards()})</span>`;
+  renderMetaPanel();
   document.getElementById('ov').classList.add('show');
 }
 function showVictory(){
@@ -253,6 +257,10 @@ function showVictory(){
     `유물: +${relicScore} · 퍼크: +${perkScore}`+
     `</span><br><br>`+
     `최종 HP: ${Math.round(G.p.hp)}/${Math.round(G.p.maxHp)} · 골드: ${Math.round(G.gold)} · 덱: ${G.deck.length}장`;
+  // 영혼 조각 정산
+  const _shards=awardShards(true);
+  if(_shards>0)document.getElementById('ov-msg').innerHTML+=`<br><span style="color:#c8a6ff;font-size:12px">🔮 영혼 조각 +${_shards} (보유 ${getShards()})</span>`;
+  renderMetaPanel();
   document.getElementById('ov').classList.add('show');
   // 기록 저장
   STORE.record(true,G.floor,total,G.charId,G.diff||0);

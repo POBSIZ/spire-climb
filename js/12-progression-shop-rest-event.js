@@ -222,7 +222,7 @@ function doRest(mode){
   if(mode==='heal'){
     if(G_ASC>=20){lg('🔥 승천20: 회복 불가!');setTimeout(nextFloor,900);}
     else{
-      const healRate=.35-(G._fastTrackRestPenalty||0);
+      const healRate=.35+(G._metaRest||0)-(G._fastTrackRestPenalty||0);
       G.p.hp=Math.min(G.p.maxHp,G.p.hp+Math.floor(G.p.maxHp*healRate));updHUD();Audio_.sfx('heal');
       lg(G._fastTrackRestPenalty?'🛌 HP를 회복했습니다 (질주 패널티 적용)':'🛌 HP를 회복했습니다');
       setTimeout(nextFloor,900);

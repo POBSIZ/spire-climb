@@ -71,6 +71,18 @@ function startGame(mode){
     lg('👑 보스 러시! 보스 3연전을 돌파하세요');
   }
   applyAscension(G);
+  // 영혼의 제단: 영구 업그레이드 적용
+  {
+    const m=loadMeta();
+    if(m.hp){G.p.maxHp+=5*m.hp;G.p.hp+=5*m.hp;}
+    if(m.gold)G.gold+=25*m.gold;
+    if(m.potion)addPotion(G);
+    if(m.crit)G._metaCrit=.03*m.crit;
+    if(m.rest)G._metaRest=.1*m.rest;
+  }
+  // 현상금 2개 무작위 배정
+  G.bounties=shuffle([...BOUNTIES]).slice(0,2).map(b=>({...b,prog:0,done:false}));
+  setTimeout(()=>lg(`💰 현상금: ${G.bounties.map(b=>`${b.i}${b.n}`).join(' · ')} (맵에서 확인)`),600);
   // 변이 적용 (이번 런의 고유 조건)
   if(G_MUTATOR&&G_MUTATOR.onStart){
     G_MUTATOR.onStart(G);

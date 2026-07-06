@@ -4,7 +4,17 @@ function renderPerks(){
   const bar=document.getElementById('perk-bar');
   if(!bar)return;
   const perks=G.p?.perkList||[];
-  bar.innerHTML=perks.map(p=>`<span class="perk-pip" title="${p.n}: ${p.d}">${p.i}</span>`).join('');
+  // 퍼크 + 현상금 진행 칩
+  const bounties=(G.bounties||[]).map(b=>
+    `<span class="perk-pip" style="${b.done?'opacity:.35;filter:grayscale(.6)':''};font-size:12px;background:rgba(40,30,10,.6);border:1px solid ${b.done?'#4a4030':'#8a6a20'};border-radius:8px;padding:2px 7px;cursor:default">`+
+    `${b.i} <span style="font-size:9px;color:${b.done?'#807860':'#ffd84a'}">${b.done?'완료':`${b.prog||0}/${b.goal}`}</span></span>`
+  ).join('');
+  bar.innerHTML=perks.map(p=>`<span class="perk-pip" title="${p.n}: ${p.d}">${p.i}</span>`).join('')+bounties;
+  // 현상금 칩 툴팁
+  const chips=bar.querySelectorAll('span[style*="rgba(40,30,10"]');
+  (G.bounties||[]).forEach((b,i)=>{
+    if(chips[i])GT.bind(chips[i],`${b.i} 현상금: ${b.n}`,b.d,b.done?'✓ 달성 완료':`진행 ${b.prog||0}/${b.goal} → 💰${b.reward}`);
+  });
 }
 function renderRelics(){
   const bar=document.getElementById('relics-bar');
@@ -50,6 +60,7 @@ function usePotion(i){const p=G.potions[i];if(!p)return;
   const battleOnly=['fire','ancient','poison_pot','fear_pot','bomb'];
   if(G.phase!=='battle'&&battleOnly.includes(p.id)){openInspect(p,'potion');return}
   Audio_.sfx('potion');
+  addBountyProgress('potions');
   if(G.p.perks?.alchemist&&['regen','power','shield','swift'].includes(p.id)){
     // 연금술사: 포션 효과 강화
     const origStr=G.p.str,origHp=G.p.hp,origBlock=G.p.block;

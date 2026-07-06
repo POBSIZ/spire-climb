@@ -42,7 +42,7 @@ function D(g,e,base,doLog=true,ret=false){
   const pn=g.relics.find(r=>r.ev==='attack');if(pn&&pn.fn(g))d*=2;
   // 크리티컬: 10% 확률로 1.5배 (콤보 3 이상 +10%, 변이 '광폭한 세계' +10%)
   let crit=false;
-  if(d>0&&Math.random()<(.1+((g.combo||0)>=3?.1:0)+(g._critBoost?.1:0))){d=Math.floor(d*1.5);crit=true;}
+  if(d>0&&Math.random()<(.1+((g.combo||0)>=3?.1:0)+(g._critBoost?.1:0)+(g._metaCrit||0))){d=Math.floor(d*1.5);crit=true;}
   let act=d;
   if(e.block>0){const ab=Math.min(e.block,d);e.block-=ab;act-=ab}
   const _hpBefore=e.hp;
@@ -54,6 +54,7 @@ function D(g,e,base,doLog=true,ret=false){
     floatTxt('e-sprite',`💥오버킬 +${ov}G`,'#ffd84a',{size:20});
   }
   if(doLog)lg(crit?`💥 크리티컬! ${act} 피해!`:`⚔ ${act} 피해!`);
+  if(g===G&&act>=25)addBountyProgress('bighit');
   checkAchieve('big_hit',act);
   Audio_.sfx(crit?'crit':act>=18?'heavy':'attack');
   const spr=document.getElementById('e-sprite');

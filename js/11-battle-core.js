@@ -31,7 +31,7 @@ function _doBattle(eid,isTreasure,isEmpowered,empPrefix){
   G.p.demonForm=0;G.p.berserk=0;G.p.corruption=false;G.p.caltrops=0;
   G.p.painStacks=0;G.p.zapStacks=0;G.p.predator=0;G.p.loseStr=0;
   G.puzzleUsed=false;G.attackedThisTurn=false;G._winPending=false;G._caltropsAppliedThisTurn=false;
-  G._overkillGold=0;G._rerollUsed=false;
+  G._overkillGold=0;G._rerollUsed=false;G._cardsThisBattle=0;
   // 전장 효과: 일반 전투(비보물·비정예화)의 20%에 무작위 필드 적용
   G.fieldFx=null;
   if(!isTreasure&&!isEmpowered&&def.t==='n'&&Math.random()<.2){
@@ -118,6 +118,8 @@ function playCard(i,el){
   G.xEnergy=cost;
   G.en-=cost;G.hand.splice(i,1);
   G.cardsPlayedThisTurn=(G.cardsPlayedThisTurn||0)+1;
+  G._cardsThisBattle=(G._cardsThisBattle||0)+1;
+  if(G._cardsThisBattle>=12)addBountyProgress('cards12');
   if(c.exhaust)exhaustCard(G);
   else G.disc.push({...c});
   G.relics.filter(r=>r.ev==='cardPlayed').forEach(r=>r.fn&&r.fn(G));
@@ -219,6 +221,9 @@ function winBattle(){
   checkAchieve('speed_run');
   checkAchieve('boss_slayer');
   checkAchieve('relic_hoarder');
+  // 현상금 진행
+  if(G.enemy?.t==='e')addBountyProgress('elite2');
+  if(G.turn<=4)addBountyProgress('fast');
   // 라가불린 디버프 복구
   if(G.p._lagaStr){G.p.str=(G.p.str||0)+G.p._lagaStr;G.p._lagaStr=0;}
   G.relics.filter(r=>r.ev==='battleEnd').forEach(r=>r.fn&&r.fn(G));

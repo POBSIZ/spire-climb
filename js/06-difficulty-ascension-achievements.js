@@ -68,6 +68,73 @@ function showAchieve(a){
 }
 
 /* ═══ 기록판 (localStorage) ═══ */
+/* ═══ 영혼의 제단: 런 간 영구 성장 (영혼 조각으로 업그레이드 구매) ═══ */
+const META_UPGRADES=[
+  {id:'hp',   n:'생명의 그릇', i:'❤️', d:'최대 HP +5',              max:3, cost:l=>40+40*l},
+  {id:'gold', n:'황금 주머니', i:'💰', d:'시작 골드 +25',            max:3, cost:l=>30+30*l},
+  {id:'potion',n:'물약 가방',  i:'🧪', d:'무작위 포션 1개로 시작',    max:1, cost:()=>60},
+  {id:'crit', n:'예리한 눈',   i:'🎯', d:'크리티컬 확률 +3%p',       max:2, cost:l=>50+50*l},
+  {id:'rest', n:'포근한 모닥불',i:'🔥', d:'모닥불 회복량 +10%p',      max:1, cost:()=>50},
+];
+function getShards(){return parseInt(localStorage.getItem('spire_shards')||'0')}
+function addShards(n){localStorage.setItem('spire_shards',String(Math.max(0,getShards()+n)))}
+function loadMeta(){try{return JSON.parse(localStorage.getItem('spire_meta')||'{}')}catch{return{}}}
+function saveMeta(m){try{localStorage.setItem('spire_meta',JSON.stringify(m))}catch{}}
+/* 런 종료 시 조각 정산 (승패 무관) */
+function awardShards(won){
+  const n=(G.floor||0)*2+(won?30:0)+(won&&G._bossRush?20:0);
+  if(n>0)addShards(n);
+  return n;
+}
+function buyMetaUpgrade(id){
+  const up=META_UPGRADES.find(u=>u.id===id);if(!up)return;
+  const m=loadMeta();const lvl=m[id]||0;
+  if(lvl>=up.max){lg('이미 최대 레벨입니다');return}
+  const cost=up.cost(lvl);
+  if(getShards()<cost){lg('🔮 조각이 부족합니다');Audio_.sfx('click');return}
+  addShards(-cost);m[id]=lvl+1;saveMeta(m);
+  Audio_.sfx('relic');
+  renderMetaPanel();
+}
+function renderMetaPanel(){
+  const el=document.getElementById('meta-shrine');if(!el)return;
+  const m=loadMeta();const shards=getShards();
+  const anyOwned=Object.values(m).some(v=>v>0);
+  el.innerHTML=`<details ${shards>=30&&!anyOwned?'open':''} style="background:linear-gradient(135deg,#160a2e,#0c0620);border:1px solid #4a2a80;border-radius:12px;padding:8px 12px">
+    <summary style="cursor:pointer;font-size:13px;font-weight:700;color:#c8a6ff;list-style:none">🔮 영혼의 제단 — <span style="color:#ffd84a">${shards}</span> 조각 <span style="font-size:9px;color:#7060a0">(런 종료 시 획득 · 영구 업그레이드)</span></summary>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px;margin-top:8px">`+
+    META_UPGRADES.map(u=>{
+      const lvl=m[u.id]||0;const maxed=lvl>=u.max;const cost=maxed?null:u.cost(lvl);
+      return `<div style="background:rgba(0,0,0,.3);border:1px solid ${maxed?'#6a5a20':'#342060'};border-radius:8px;padding:6px;text-align:center">
+        <div style="font-size:16px">${u.i}</div>
+        <div style="font-size:10px;font-weight:700;color:#d0c0f0">${u.n} ${u.max>1?`<span style="color:#8878b8">${lvl}/${u.max}</span>`:lvl?'✓':''}</div>
+        <div style="font-size:8.5px;color:#8878a8;margin:2px 0">${u.d}</div>
+        ${maxed?'<div style="font-size:9px;color:#ffd84a">MAX</div>':
+          `<button onclick="buyMetaUpgrade('${u.id}')" style="background:${shards>=cost?'#3a2080':'#1a1030'};color:${shards>=cost?'#e0d0ff':'#605080'};border:none;border-radius:6px;padding:2px 8px;font-size:9px;cursor:pointer">🔮${cost}</button>`}
+      </div>`;
+    }).join('')+`</div></details>`;
+}
+window.addEventListener('load',renderMetaPanel);
+
+/* ═══ 현상금: 매 런마다 배정되는 무작위 목표 2개 — 달성 시 골드 ═══ */
+const BOUNTIES=[
+  {id:'elite2', n:'사냥꾼',    i:'💀', d:'엘리트 2마리 처치',            goal:2, reward:40},
+  {id:'fast',   n:'전광석화',  i:'⚡', d:'4턴 이내 전투 승리 2회',       goal:2, reward:35},
+  {id:'bighit', n:'일격필살',  i:'💥', d:'한 번의 공격으로 25+ 피해',    goal:1, reward:35},
+  {id:'potions',n:'약물 애호가',i:'🧪', d:'포션 3개 사용',               goal:3, reward:30},
+  {id:'cards12',n:'폭풍 전개', i:'🃏', d:'한 전투에서 카드 12장 사용',   goal:1, reward:30},
+];
+function addBountyProgress(id,n=1){
+  if(!G||!G.bounties)return;
+  const b=G.bounties.find(x=>x.id===id&&!x.done);if(!b)return;
+  b.prog=Math.min(b.goal,(b.prog||0)+n);
+  if(b.prog>=b.goal){
+    b.done=true;G.gold+=b.reward;
+    showToast(`${b.i} 현상금 달성: ${b.n} — 골드 +${b.reward}!`);
+    Audio_.sfx('gold');updHUD();
+  }
+}
+
 const STORE={
   load(){try{return JSON.parse(localStorage.getItem('spire_stats')||'{}')}catch{return{}}},
   save(d){try{localStorage.setItem('spire_stats',JSON.stringify(d))}catch{}},
