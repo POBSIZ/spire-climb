@@ -1,0 +1,15 @@
+export const T = {
+  bg: '#07041a',
+  panel: 'linear-gradient(180deg,#160a32,#0e0622)',
+  panelBorder: '#341660',
+  panelHover: '#9866e6',
+  gold: '#ffd84a',
+  purple: '#c886ff',
+  text: '#e0d0ff',
+  sub: '#8068b0',
+  dim: '#5050a0',
+  danger: '#ff6a6a',
+  green: '#a4ffb8',
+  shard: '#c8a6ff',
+  radius: '12px',
+};

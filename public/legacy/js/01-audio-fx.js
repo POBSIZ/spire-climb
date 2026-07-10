@@ -108,12 +108,17 @@ function toggleSound(){
 const FX={
   canvas:null,ctx:null,parts:[],raf:null,
   init(){
-    this.canvas=document.getElementById('fx-canvas');this.ctx=this.canvas.getContext('2d');
-    this.resize();window.addEventListener('resize',()=>this.resize());
-    this.loop();
+    // React 셸에서는 게임 화면 마운트 시점에 재호출됨 — 캔버스가 없으면 조용히 대기
+    this.canvas=document.getElementById('fx-canvas');
+    if(!this.canvas)return;
+    this.ctx=this.canvas.getContext('2d');
+    this.resize();
+    if(!this._bound){this._bound=true;window.addEventListener('resize',()=>this.resize());}
+    if(!this.raf)this.loop();
   },
   resize(){
-    const s=document.getElementById('stage');const r=s.getBoundingClientRect();
+    const s=document.getElementById('stage');if(!s||!this.canvas)return;
+    const r=s.getBoundingClientRect();
     this.canvas.width=r.width;this.canvas.height=r.height;
   },
   burst(x,y,color,count=14,opts={}){
@@ -133,6 +138,7 @@ const FX={
     this.burst(r.left-sr.left+r.width/2,r.top-sr.top+r.height/2,color,count,opts);
   },
   loop(){
+    if(!this.ctx){this.raf=requestAnimationFrame(()=>this.loop());return;}
     this.ctx.clearRect(0,0,this.canvas.width,this.canvas.height);
     for(let i=this.parts.length-1;i>=0;i--){
       const p=this.parts[i];
@@ -148,7 +154,7 @@ const FX={
   }
 };
 function shakeStage(big){
-  const s=document.getElementById('stage');
+  const s=document.getElementById('stage');if(!s)return;
   s.classList.remove('shake','shakeBig');void s.offsetWidth;
   s.classList.add(big?'shakeBig':'shake');
 }

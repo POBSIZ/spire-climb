@@ -101,16 +101,20 @@ function startGame(mode){
   ];
   hudTips.forEach(([id,n,d,s])=>{const el=document.getElementById(id);if(el?.parentElement)GT.bind(el.parentElement,n,d,s)});
 }
-function restart(){
-  Audio_.sfx('click');
-  document.getElementById('ov').classList.remove('show');
-  document.getElementById('boss-intro').classList.remove('show');
-  document.getElementById('inspect').classList.remove('show');
-  document.getElementById('help-panel').classList.remove('show');
+function restart(again){
+  Audio_.sfx('click');Audio_.stopMusic();
+  ['ov','boss-intro','inspect','help-panel'].forEach(id=>document.getElementById(id)?.classList.remove('show'));
+  const _ch=G.charId||selCharId, _rush=!!G._bossRush;
   G={};
   G_MUTATOR=null;
   STORE.render();
-  showScreen('title-screen');
+  if(window.__REACT_SHELL__){
+    // React 셸: 타이틀 페이지 복귀(또는 같은 캐릭터 즉시 재도전)를 셸에 위임
+    window.dispatchEvent(new CustomEvent('spire:exit',{detail:{again:!!again,charId:_ch,rush:_rush}}));
+  }else{
+    showScreen('title-screen');
+    if(again)setTimeout(()=>document.querySelector('.char-card[data-c='+_ch+']')?.click(),100);
+  }
 }
 function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active')}
 
