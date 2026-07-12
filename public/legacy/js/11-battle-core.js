@@ -79,9 +79,9 @@ function startTurn(){
   if(G._artOfWarBonus){G.en=Math.min(G.maxEn+G._artOfWarBonus,G.en+G._artOfWarBonus);G._artOfWarBonus=0;}
   // ice_cream: 첫 턴에만 이월 에너지 추가 (maxEn 변경 없음)
   if(G.turn===1&&G._iceCreamBonus){G.en=Math.min(G.maxEn+G._iceCreamBonus,G.en+G._iceCreamBonus);G._iceCreamBonus=0;}
-  if(G.p.demonForm){G.p.str+=(G.p.demonForm===2?3:2);Audio_.sfx('buff')}
+  if(G.p.demonForm){const _d=(G.p.demonForm===2?3:2);G.p.str+=_d;gainFx('😈 악마형태: 근력 +'+_d,'#ff9090');Audio_.sfx('buff')}
   // 광폭화 파워: 매턴 에너지 추가
-  if(G.p.berserk){G.en=Math.min(G.maxEn+G.p.berserk,G.en+G.p.berserk);lg('🤬광폭화: 에너지+'+G.p.berserk)}
+  if(G.p.berserk){G.en=Math.min(G.maxEn+G.p.berserk,G.en+G.p.berserk);lg('🤬광폭화: 에너지+'+G.p.berserk);gainFx('🤬 에너지 +'+G.p.berserk,'#ffd060')}
   // predator 이월 드로
   if(G.p.predator){DR(G,G.p.predator);lg('🐆 포식자: +'+G.p.predator+'장!');G.p.predator=0}
   // 영구 마나 (consume 카드)
@@ -122,6 +122,7 @@ function playCard(i,el){
   if(G._cardsThisBattle>=12)addBountyProgress('cards12');
   if(c.exhaust)exhaustCard(G);
   else G.disc.push({...c});
+  const _cb={str:G.p.str||0,dex:G.p.dex||0,hp:G.p.hp,zap:G.p.zapStacks||0};
   G.relics.filter(r=>r.ev==='cardPlayed').forEach(r=>r.fn&&r.fn(G));
   // strike_dummy: 이름에 '강타' 포함 카드 피해+3
   if(G.relics.find(r=>r.id==='strike_dummy')&&c.t==='atk'&&(c.n||'').includes('강타')){
@@ -129,6 +130,11 @@ function playCard(i,el){
   } else {G._strikeDummyBonus=0;}
   const fn=c.fn||C[c.id]?.fn;if(fn)fn(G,G.enemy);
   G._strikeDummyBonus=0;
+  // 이로운 효과 상승 피드백 (카드+유물 효과 합산, 막기는 BL()에서 자체 처리)
+  if((G.p.str||0)>_cb.str)gainFx('💪 근력 +'+((G.p.str||0)-_cb.str),'#ff9090');
+  if((G.p.dex||0)>_cb.dex)gainFx('🦶 민첩 +'+((G.p.dex||0)-_cb.dex),'#90b0ff');
+  if((G.p.zapStacks||0)>_cb.zap)gainFx('💠 마나 +'+((G.p.zapStacks||0)-_cb.zap),'#60b0ff');
+  if(G.p.hp>_cb.hp)gainFx('💚 HP +'+Math.round(G.p.hp-_cb.hp),'#a4ffb8');
   if(c.t==='atk'){g_atkAnim();}
   if(G.enemy&&G.enemy.hp>0){renderBattle();updCombo()}
 }

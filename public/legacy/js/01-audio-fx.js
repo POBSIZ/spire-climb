@@ -168,6 +168,17 @@ function floatTxt(elId,txt,color,opts={}){
   document.getElementById('stage').appendChild(f);
   setTimeout(()=>f.remove(),opts.crit?1300:1000);
 }
+/* 이로운 효과 획득 공통 연출: 플레이어 스프라이트 위 플로팅 + 반짝임 */
+function gainFx(txt,color='#a4ffb8'){
+  floatTxt('p-sprite',txt,color,{size:17});
+  FX.rel('p-sprite',color,10,{speed:2.5,up:1.5,size:2});
+}
+/* 전리품(유물/포션) 획득 연출: 토스트 + 화면 파티클 */
+function lootFx(msg,color='#ffd84a'){
+  if(typeof showToast==='function')showToast(msg);
+  const st=document.getElementById('stage');
+  if(st){const r=st.getBoundingClientRect();FX.burst(r.width/2,r.height*.35,color,22,{speed:5,gravity:.08});}
+}
 /* 턴 전환 배너 */
 function showTurnBanner(txt,color){
   const b=document.getElementById('turn-banner');if(!b)return;

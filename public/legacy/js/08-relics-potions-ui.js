@@ -1,5 +1,7 @@
 /* 유물/특전/물약 렌더링 및 사용 로직 */
-function addRandRelic(g){const pool=Object.keys(RELICS).filter(k=>!g.relics.find(r=>r.id===k));if(!pool.length)return;const k=pool[Math.floor(Math.random()*pool.length)];g.relics.push({...RELICS[k],id:k});lg(`✨ 유물: ${RELICS[k].n}`);Audio_.sfx('relic');renderRelics()}
+function addRandRelic(g){const pool=Object.keys(RELICS).filter(k=>!g.relics.find(r=>r.id===k));if(!pool.length)return;const k=pool[Math.floor(Math.random()*pool.length)];g.relics.push({...RELICS[k],id:k});
+  lootFx(`${RELICS[k].i} 유물 획득: ${RELICS[k].n} — ${RELICS[k].d}`,'#ffd84a');
+  Audio_.sfx('relic');renderRelics()}
 function renderPerks(){
   const bar=document.getElementById('perk-bar');
   if(!bar)return;
@@ -61,6 +63,7 @@ function usePotion(i){const p=G.potions[i];if(!p)return;
   if(G.phase!=='battle'&&battleOnly.includes(p.id)){openInspect(p,'potion');return}
   Audio_.sfx('potion');
   addBountyProgress('potions');
+  const _pb={str:G.p.str||0,dex:G.p.dex||0,hp:G.p.hp,zap:G.p.zapStacks||0};
   if(G.p.perks?.alchemist&&['regen','power','shield','swift'].includes(p.id)){
     // 연금술사: 포션 효과 강화
     const origStr=G.p.str,origHp=G.p.hp,origBlock=G.p.block;
@@ -70,14 +73,22 @@ function usePotion(i){const p=G.potions[i];if(!p)return;
     if(p.id==='shield')G.p.block+=Math.floor((G.p.block-origBlock)*.5);
     if(p.id==='swift'){DR(G,1);}
     updHUD();
-  } else {p.fn(G,G.enemy);}G.potions[i]=null;renderPotions('pot-bar-b');renderPotions('pot-bar-map');if(G.phase==='battle')renderBattle();updHUD()}
+  } else {p.fn(G,G.enemy);}
+  // 이로운 효과 상승 피드백 (막기는 BL()에서 자체 처리)
+  if((G.p.str||0)>_pb.str)gainFx('💪 근력 +'+((G.p.str||0)-_pb.str),'#ff9090');
+  if((G.p.dex||0)>_pb.dex)gainFx('🦶 민첩 +'+((G.p.dex||0)-_pb.dex),'#90b0ff');
+  if((G.p.zapStacks||0)>_pb.zap)gainFx('💠 마나 +'+((G.p.zapStacks||0)-_pb.zap),'#60b0ff');
+  if(G.p.hp>_pb.hp)gainFx('💚 HP +'+Math.round(G.p.hp-_pb.hp),'#a4ffb8');
+  G.potions[i]=null;renderPotions('pot-bar-b');renderPotions('pot-bar-map');if(G.phase==='battle')renderBattle();updHUD()}
 function addPotion(g){
   const keys=Object.keys(POTIONS);
   const k=keys[Math.floor(Math.random()*keys.length)];
   const slot=g.potions.indexOf(null);
   if(slot>=0){
     g.potions[slot]={...POTIONS[k],id:k};
-    lg(`🧪 ${POTIONS[k].n} 획득!`);
+    lootFx(`${POTIONS[k].i} 포션 획득: ${POTIONS[k].n} — ${POTIONS[k].d}`,'#60e080');
+    Audio_.sfx('potion');
+    renderPotions('pot-bar-b');renderPotions('pot-bar-map');
   } else {
     lg('🧪 포션 슬롯이 가득 차 새 포션을 놓쳤습니다!');
   }

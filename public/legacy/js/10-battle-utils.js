@@ -6,6 +6,7 @@ function BL(g,n){
   let base=n+(g.p.dex||0);
   if(g.p.perks?.tank)base=Math.floor(base*1.25);
   const total=Math.max(0,base);g.p.block=(g.p.block||0)+total;lg(`🛡 막기 ${total}`);
+  if(total>0&&g===G)floatTxt('p-sprite','🛡+'+total,'#78c8ff',{size:16});
   if(g===G)setTimeout(()=>checkAchieve('block_tower'),50);Audio_.sfx('block');FX.rel('p-sprite','#52a4e8',8,{speed:2,up:1})}
 function BLE(e,n){e.block=(e.block||0)+n}
 /* 카드 소각 공통 처리: 버림더미로 보내지 않고, 소각 반응(유물·무통증)을 발동 */
