@@ -59,7 +59,15 @@
       <div style="font-size:10px;color:#6858a0;text-align:center;margin-bottom:10px">💡 손패의 카드를 길게 누르면 현재 상태 기준 실제 수치를 바로 확인할 수 있어요</div>
       <div style="border-top:1px solid #342060;margin:12px 0 10px"></div>
       <h3 style="font-size:13px;margin-bottom:8px">💡 팁</h3>
-      <div class="help-row" style="display:block;color:#a898c8;line-height:1.5">· 카드를 길게 누르거나 우클릭하면 크게 볼 수 있어요<br>· 적 의도창의 숫자는 받게 될 실제 피해예요<br>· 막기(🛡)는 매 턴 사라집니다</div>
+      <div class="help-row" style="display:block;color:#a898c8;line-height:1.5">· 카드를 길게 누르거나 우클릭하면 크게 볼 수 있어요<br>· 적 의도창의 숫자는 받게 될 실제 피해예요<br>· 막기(🛡)는 매 턴 사라집니다<br>· 진행 상황은 층 이동 시 자동 저장됩니다</div>
+      <div style="border-top:1px solid #342060;margin:12px 0 10px"></div>
+      <h3 style="font-size:13px;margin-bottom:8px">⚙️ 설정</h3>
+      <div style="display:flex;align-items:center;gap:8px;font-size:11px;color:#a898c8;margin-bottom:8px">
+        🔊 볼륨 <input type="range" min="0" max="1" step="0.1" id="vol-slider" style="flex:1;accent-color:#8a5ce0" oninput="setGameVolume(parseFloat(this.value))">
+      </div>
+      <label style="display:flex;align-items:center;gap:6px;font-size:11px;color:#a898c8;cursor:pointer">
+        <input type="checkbox" id="reduce-motion-chk" style="accent-color:#8a5ce0" onchange="setReduceMotion(this.checked)"> 화면 흔들림·번쩍임 줄이기 (모션 민감)
+      </label>
     </div>
   </div>
 

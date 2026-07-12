@@ -100,9 +100,55 @@ function startGame(mode){
     ['hasc','승천','현재 승천 레벨','높을수록 게임이 어려워집니다'],
   ];
   hudTips.forEach(([id,n,d,s])=>{const el=document.getElementById(id);if(el?.parentElement)GT.bind(el.parentElement,n,d,s)});
+  saveRun();
 }
+/* ═══ 런 자동 저장/이어하기 (층 이동 시점 체크포인트) ═══ */
+const SAVE_KEY='spire_save';
+function peekSave(){try{const s=JSON.parse(localStorage.getItem(SAVE_KEY));return s&&s.v===1?s:null}catch{return null}}
+function clearSave(){try{localStorage.removeItem(SAVE_KEY)}catch{}}
+function saveRun(){
+  if(!G||!G.p||!G.deck)return;
+  try{
+    const s={v:1,charId:G.charId,diff:G.diff||0,asc:G_ASC,floor:G.floor,gold:G.gold,maxEn:G.maxEn,
+      mutatorId:G.mutatorId||'none',bossRush:!!G._bossRush,smithUsed:!!G.smithUsed,
+      p:{hp:G.p.hp,maxHp:G.p.maxHp,str:G.p.str||0,dex:G.p.dex||0,permZap:G.p.permZap||0,savedEn:G.p.savedEn||0,
+         perks:G.p.perks||{},perkIds:(G.p.perkList||[]).map(x=>x.id)},
+      deck:G.deck.map(c=>({id:c.id,up:!!c.upgraded})),
+      relics:G.relics.map(r=>({id:r.id,used:!!r.used})),
+      potions:G.potions.map(x=>x?x.id:null),
+      bounties:(G.bounties||[]).map(b=>({id:b.id,prog:b.prog||0,done:!!b.done})),
+      flags:{},map:MAP_LAYOUT};
+    ['_fastTrackGold','_fastTrackRestPenalty','_ironWillBlock','_collectorPenalty','_scarredStr','_rareBoost','_critBoost','_mutantHpMul','_drawPenalty','_metaCrit','_metaRest'].forEach(k=>{if(G[k]!==undefined)s.flags[k]=G[k]});
+    localStorage.setItem(SAVE_KEY,JSON.stringify(s));
+  }catch(e){}
+}
+function restoreRun(){
+  const s=peekSave();if(!s)return false;
+  selCharId=s.charId;G_DIFF=s.diff;G_ASC=s.asc||0;
+  G_MUTATOR=MUTATORS.find(m=>m.id===s.mutatorId)||MUTATORS[0];
+  MAP_LAYOUT=s.map;
+  G={charId:s.charId,diff:s.diff,
+    p:{hp:s.p.hp,maxHp:s.p.maxHp,block:0,str:s.p.str,dex:s.p.dex,statuses:{},loseStr:0,painStacks:0,demonForm:0,zapStacks:0,
+       permZap:s.p.permZap||0,savedEn:s.p.savedEn||0,perks:s.p.perks||{},
+       perkList:(s.p.perkIds||[]).map(id=>PERKS.find(x=>x.id===id)).filter(Boolean)},
+    deck:s.deck.map(d=>{const c={...C[d.id]};if(d.up)upCard(c);return c}),
+    draw:[],disc:[],hand:[],
+    en:s.maxEn,maxEn:s.maxEn,gold:s.gold,floor:s.floor,
+    relics:s.relics.map(r=>({...RELICS[r.id],id:r.id,used:!!r.used})),
+    potions:s.potions.map(id=>id?{...POTIONS[id],id}:null),
+    enemy:null,turn:0,ramp:0,combo:0,nibCount:0,flowerCnt:0,smithUsed:!!s.smithUsed,rewardGold:0,phase:'map',
+    mutatorId:s.mutatorId,
+    bounties:(s.bounties||[]).map(b=>({...BOUNTIES.find(x=>x.id===b.id),...b})).filter(b=>b.id)};
+  if(s.bossRush)G._bossRush=true;
+  Object.assign(G,s.flags);
+  showScreen('map-screen');renderMap();updHUD();
+  lg('💾 이어하기: '+(s.floor+1)+'층부터 계속합니다');
+  return true;
+}
+
 function restart(again){
   Audio_.sfx('click');Audio_.stopMusic();
+  clearSave();
   ['ov','boss-intro','inspect','help-panel'].forEach(id=>document.getElementById(id)?.classList.remove('show'));
   const _ch=G.charId||selCharId, _rush=!!G._bossRush;
   G={};
@@ -116,5 +162,5 @@ function restart(again){
     if(again)setTimeout(()=>document.querySelector('.char-card[data-c='+_ch+']')?.click(),100);
   }
 }
-function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active')}
+function showScreen(id){const el=document.getElementById(id);if(!el)return;document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));el.classList.add('active')}
 

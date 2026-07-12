@@ -114,6 +114,7 @@ function nextFloor(){
     ['hasc','승천','현재 승천 레벨','높을수록 게임이 어려워집니다'],
   ];
   hudTips.forEach(([id,n,d,s])=>{const el=document.getElementById(id);if(el?.parentElement)GT.bind(el.parentElement,n,d,s)});
+  saveRun();
 }
 /* 덱에서 카드 1장을 고르는 공용 선택 UI (상점 제거/강화·이벤트용)
    filter를 주면 해당 카드만 선택 가능(나머지는 흐리게) */

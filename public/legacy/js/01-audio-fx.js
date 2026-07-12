@@ -6,7 +6,7 @@ const Audio_={
     if(this.ctx)return;
     try{
       this.ctx=new (window.AudioContext||window.webkitAudioContext)();
-      this.master=this.ctx.createGain();this.master.gain.value=.35;this.master.connect(this.ctx.destination);
+      this.master=this.ctx.createGain();this.master.gain.value=.35*__VOL;this.master.connect(this.ctx.destination);
       this.musicGain=this.ctx.createGain();this.musicGain.gain.value=.18;this.musicGain.connect(this.master);
     }catch(e){this.enabled=false}
   },
@@ -154,6 +154,7 @@ const FX={
   }
 };
 function shakeStage(big){
+  if(__REDUCE)return;
   const s=document.getElementById('stage');if(!s)return;
   s.classList.remove('shake','shakeBig');void s.offsetWidth;
   s.classList.add(big?'shakeBig':'shake');
@@ -168,6 +169,12 @@ function floatTxt(elId,txt,color,opts={}){
   document.getElementById('stage').appendChild(f);
   setTimeout(()=>f.remove(),opts.crit?1300:1000);
 }
+/* ═══ 사용자 설정: 볼륨 · 모션 줄이기 (localStorage 유지) ═══ */
+let __VOL=(()=>{const v=parseFloat(localStorage.getItem('spire_vol'));return isNaN(v)?1:v})();
+let __REDUCE=localStorage.getItem('spire_reduce')==='1';
+function setGameVolume(v){__VOL=v;try{localStorage.setItem('spire_vol',String(v))}catch{};if(Audio_.master)Audio_.master.gain.value=.35*v;}
+function setReduceMotion(on){__REDUCE=on;try{localStorage.setItem('spire_reduce',on?'1':'0')}catch{};}
+
 /* 이로운 효과 획득 공통 연출: 플레이어 스프라이트 위 플로팅 + 반짝임 */
 function gainFx(txt,color='#a4ffb8'){
   floatTxt('p-sprite',txt,color,{size:17});
@@ -194,6 +201,7 @@ function josa(w,pair){
 }
 /* 화면 전체 플래시 (강타/크리티컬 연출) */
 function flashScreen(color='rgba(255,255,255,.22)',dur=140){
+  if(__REDUCE)return;
   let fl=document.getElementById('screen-flash');
   if(!fl){
     fl=document.createElement('div');fl.id='screen-flash';

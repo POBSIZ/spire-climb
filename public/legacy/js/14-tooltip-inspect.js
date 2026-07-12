@@ -245,4 +245,6 @@ function closeInspect(){
   GT.hide();
   setTimeout(()=>{_inspecting=false;},50);
 }
-function toggleHelp(){Audio_.sfx('click');document.getElementById('help-panel').classList.toggle('show')}
+function toggleHelp(){Audio_.sfx('click');document.getElementById('help-panel').classList.toggle('show');
+  const v=document.getElementById('vol-slider');if(v)v.value=__VOL;
+  const rm=document.getElementById('reduce-motion-chk');if(rm)rm.checked=__REDUCE;}

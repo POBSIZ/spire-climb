@@ -15,7 +15,12 @@ export default function GamePage() {
       started.current = true;
       window.FX?.init();
       window.GT?.init();
-      window.SpireBridge.start(loc.state?.mode);
+      if (loc.state?.resume) {
+        // 저장된 런 복원 (실패 시 새 게임으로 폴백)
+        if (!window.SpireBridge.resume()) window.SpireBridge.start();
+      } else {
+        window.SpireBridge.start(loc.state?.mode);
+      }
     }
     const onExit = e => {
       if (e.detail?.again) {

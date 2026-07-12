@@ -25,4 +25,8 @@ window.SpireBridge={
   shards(){return getShards()},
   meta(){return loadMeta()},
   buy(id){const before=getShards();buyMetaUpgrade(id);return getShards()!==before},
+  // 이어하기
+  peekSave(){const s=peekSave();return s?{floor:s.floor,charId:s.charId,rush:!!s.bossRush,diff:s.diff}:null},
+  resume(){return restoreRun()},
+  clearSave(){clearSave()},
 };

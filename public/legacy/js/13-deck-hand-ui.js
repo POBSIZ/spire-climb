@@ -1,6 +1,8 @@
 /* 덱 보기 및 손패 렌더링 */
 function showDeck(up){
   deckMode=up?'upgrade':null;G.prevPhase=G.phase||'map';
+  // 열었던 화면으로 정확히 복귀 (보상/상점/이벤트에서 열어도 진행을 잃지 않음)
+  G._deckReturn=document.querySelector('.screen.active')?.id||null;
   const atkN=G.deck.filter(c=>c.t==='atk').length;
   const sklN=G.deck.filter(c=>c.t==='skl').length;
   const pwrN=G.deck.filter(c=>c.t==='pwr').length;
@@ -48,14 +50,14 @@ function showDeck(up){
 function closeDeck(){
   Audio_.sfx('click');
   deckMode=null;
-  const ph=G.prevPhase||'map';
-  if(ph==='battle')showScreen('battle-screen');
-  else if(ph==='rest'){
-    showScreen('rest-screen');
+  const back=(G._deckReturn&&G._deckReturn!=='deck-screen')?G._deckReturn:
+    (G.prevPhase==='battle'?'battle-screen':G.prevPhase==='rest'?'rest-screen':'map-screen');
+  showScreen(back);
+  if(back==='rest-screen'){
     // 강화 선택을 취소하고 돌아온 경우 — doRest가 꺼둔 버튼을 다시 활성화 (소프트락 방지)
     document.querySelectorAll('.rest-btn').forEach(b=>{b.disabled=false;b.style.pointerEvents='';b.style.opacity='';});
   }
-  else showScreen('map-screen');
+  G._deckReturn=null;
 }
 function mkCard(c){
   const el=document.createElement('div');

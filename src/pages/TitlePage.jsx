@@ -45,6 +45,7 @@ export default function TitlePage() {
   const [diff, setDiff] = useState(B().getDiff() || 0);
   const [asc, setAsc] = useState(0);
   const [mut, setMut] = useState(B().getMutator());
+  const [save, setSave] = useState(() => B().peekSave());
 
   useEffect(() => { if (!mut) setMut(B().rollMutator()); }, []);
 
@@ -136,7 +137,15 @@ export default function TitlePage() {
           </MutBox>
         )}
 
-        <BigBtn onClick={() => start()}>⚔ 등반 시작</BigBtn>
+        {save && (
+          <BigBtn
+            style={{ background: 'linear-gradient(180deg,#1d7a4c,#155c3a)', boxShadow: '0 4px 16px rgba(30,140,80,.35)' }}
+            onClick={() => { B().audioInit(); nav('/game', { state: { resume: true } }); }}
+          >
+            💾 이어하기 — {save.floor + 1}층 · {data.CHARS[save.charId]?.name}{save.rush ? ' · 보스 러시' : ''}
+          </BigBtn>
+        )}
+        <BigBtn onClick={() => start()}>⚔ {save ? '새 등반 시작 (저장 덮어씀)' : '등반 시작'}</BigBtn>
         <BigBtn variant="rush" onClick={() => start('rush')}>👑 보스 러시 — 보스 3연전</BigBtn>
         <div style={{ textAlign: 'center', fontSize: 10, color: T.dim, marginTop: 4 }}>
           🎧 사운드와 음악이 있습니다 · 시작하면 자동 재생

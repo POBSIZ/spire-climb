@@ -102,7 +102,20 @@ function renderPlayer(){
   document.getElementById('p-hp-bar').style.width=pPct+'%';
   updHpGhost('p-hp-ghost',pPct);
   document.getElementById('p-hp-txt').textContent=`${Math.round(p.hp)}/${Math.round(p.maxHp)}`;
-  document.getElementById('p-blk').innerHTML=p.block>0?`<span style="background:#103868;border-radius:6px;padding:2px 8px;color:#8cd0ff;font-weight:700">🛡 ${Math.round(p.block)}</span>`:'';
+  // 예상 피해: 적의 공격 의도를 내 막기와 비교해 미리 계산 (암산 불필요)
+  let incHtml='';
+  const _e=G.enemy;
+  if(G.phase==='battle'&&_e&&_e.hp>0&&['atk','maul','laser'].includes(_e.intent)){
+    let _d=(_e.dmg||10)+(_e.str||0);
+    if(p.statuses&&p.statuses.vuln)_d=Math.floor(_d*1.5);
+    if(G.fieldFx?.id==='mist')_d=Math.floor(_d*.8);
+    if(G.fieldFx?.id==='blood_moon')_d=Math.floor(_d*1.25);
+    const _net=Math.max(0,_d-(p.block||0));
+    incHtml=_net>0
+      ?`<div style="font-size:10px;color:#ff9a7a;margin-top:3px">⚠ 예상 피해 ${_net}</div>`
+      :`<div style="font-size:10px;color:#78c8ff;margin-top:3px">🛡 전부 막음</div>`;
+  }
+  document.getElementById('p-blk').innerHTML=(p.block>0?`<span style="background:#103868;border-radius:6px;padding:2px 8px;color:#8cd0ff;font-weight:700">🛡 ${Math.round(p.block)}</span>`:'')+incHtml;
   const sts=[];
   if(p.str>0)sts.push(`<span class="tag" title="공격 피해 +${Math.round(p.str)}" style="background:#300;color:#ff8080">근력 ${Math.round(p.str)}</span>`);
   if(p.demonForm)sts.push(`<span class="tag" title="매 턴 근력 증가" style="background:#200;color:#ff6060">악마</span>`);
@@ -195,6 +208,7 @@ function renderBattle(){renderEnemy();renderPlayer();renderHand();renderOrbs();r
 function updHUD(){const p=G.p||{};if(G.gold>=300)checkAchieve('miser');document.getElementById('hhp').textContent=`${Math.round(p.hp||0)}/${Math.round(p.maxHp||0)}`;document.getElementById('hen').textContent=`${Math.round(G.en||0)}/${Math.round(G.maxEn||0)}`;document.getElementById('hdk').textContent=(G.deck||[]).length;document.getElementById('hgd').textContent=Math.round(G.gold||0);document.getElementById('hfl').textContent=(G.floor||0)+1;if(G.phase==='battle')renderBattle()}
 function gameOver(){
   Audio_.sfx('death');Audio_.stopMusic();
+  clearSave();
   STORE.record(false,G.floor,0,G.charId,G.diff||0);
   const eid=G.enemy?.id;
   const hints={
@@ -236,6 +250,7 @@ function gameOver(){
 function showVictory(){
   Audio_.sfx('win');
   Audio_.stopMusic();
+  clearSave();
   // 저주 감내자 업적
   if(G.deck.filter(c=>c.t==='curse').length>=3)checkAchieve('curse_bearer');
   // 점수 계산
