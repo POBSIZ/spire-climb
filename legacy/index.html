@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>첨탑 등반 — Slay the Spire 클론</title>
+<link rel="stylesheet" href="css/style.css?v=2">
+</head>
+<body>
+<div id="global-tip"></div>
+<div id="stage">
+  <canvas id="fx-canvas"></canvas>
+  <div id="turn-banner"></div>
+
+
+  <div id="inspect" onclick="closeInspect()">
+    <div class="inspect-box" id="inspect-box" onclick="event.stopPropagation()">
+      <div class="iico" id="inspect-ico"></div>
+      <div class="iname" id="inspect-name"></div>
+      <div class="idesc" id="inspect-desc"></div>
+      <div class="imeta" id="inspect-meta"></div>
+      <div id="inspect-calc" style="display:none;margin-top:10px;text-align:left;background:rgba(0,0,0,.25);border:1px solid #3a2868;border-radius:8px;padding:8px 10px"></div>
+      <div id="inspect-extras" style="display:none"></div>
+    </div>
+    <div class="inspect-hint" style="margin-top:12px;font-size:11px;color:#6050a0">탭하면 닫힘</div>
+  </div>
+
+  <div id="help-panel" onclick="toggleHelp()">
+    <div class="help-box" onclick="event.stopPropagation()">
+      <h3>📖 상태이상 도움말</h3>
+      <div class="help-row"><span class="htag" style="background:#401008;color:#ff7040">화상</span><span class="hd">매 턴 화상값×2 피해, 1씩 감소</span></div>
+      <div class="help-row"><span class="htag" style="background:#402000;color:#ffb060">취약</span><span class="hd">받는 피해 50% 증가</span></div>
+      <div class="help-row"><span class="htag" style="background:#201040;color:#9090ff">약화</span><span class="hd">주는 피해 25% 감소</span></div>
+      <div class="help-row"><span class="htag" style="background:#0a2010;color:#60e060">독</span><span class="hd">매 턴 수치만큼 피해, 1씩 감소</span></div>
+      <div class="help-row"><span class="htag" style="background:#001840;color:#80c0ff">빙결</span><span class="hd">받는 피해 25% 증가</span></div>
+      <div class="help-row"><span class="htag" style="background:#300;color:#ff8080">근력</span><span class="hd">공격 피해 증가</span></div>
+      <div class="help-row"><span class="htag" style="background:#001830;color:#60b0ff">마나</span><span class="hd">마법사: 주문 피해/막기 강화</span></div>
+      <div class="help-row"><span class="htag" style="background:#302000;color:#ffd060">콤보</span><span class="hd">도적: 베기 피해 증가</span></div>
+      <div style="border-top:1px solid #342060;margin:12px 0 10px"></div>
+      <h3 style="font-size:13px;margin-bottom:8px">📐 계산 공식</h3>
+      <div style="background:rgba(0,0,0,.25);border:1px solid #3a2868;border-radius:8px;padding:10px;margin-bottom:10px">
+        <div style="font-size:11px;color:#9080c0;font-weight:700;margin-bottom:4px">⚔ 피해 계산 순서</div>
+        <div style="font-size:11px;color:#c0b0e0;line-height:1.7">
+          1. 카드 기본 피해 + <b style="color:#ff8080">근력</b><br>
+          2. 적이 <b style="color:#ffb060">취약</b> 상태면 ×1.5배 (취약의서 유물 보유 시 ×1.75배)<br>
+          3. 내가 <b style="color:#9090ff">약화</b> 상태면 ×0.75배<br>
+          4. 적이 <b style="color:#80c0ff">빙결</b> 상태면 ×1.25배<br>
+          5. 적의 막기를 먼저 깎고, 남은 만큼만 HP에 적용
+        </div>
+      </div>
+      <div style="background:rgba(0,0,0,.25);border:1px solid #3a2868;border-radius:8px;padding:10px;margin-bottom:10px">
+        <div style="font-size:11px;color:#9080c0;font-weight:700;margin-bottom:4px">🛡 막기 계산 순서</div>
+        <div style="font-size:11px;color:#c0b0e0;line-height:1.7">
+          1. 카드 기본 막기 + <b style="color:#8080ff">민첩</b><br>
+          2. 탱커 퍼크 보유 시 ×1.25배<br>
+          3. 막기는 적의 공격을 먼저 상쇄하고, 매 턴 시작 시 0으로 초기화됨
+        </div>
+      </div>
+      <div style="font-size:10px;color:#6858a0;text-align:center;margin-bottom:10px">💡 손패의 카드를 길게 누르면 현재 상태 기준 실제 수치를 바로 확인할 수 있어요</div>
+      <div style="border-top:1px solid #342060;margin:12px 0 10px"></div>
+      <h3 style="font-size:13px;margin-bottom:8px">💡 팁</h3>
+      <div class="help-row" style="display:block;color:#a898c8;line-height:1.5">· 카드를 길게 누르거나 우클릭하면 크게 볼 수 있어요<br>· 적 의도창의 숫자는 받게 될 실제 피해예요<br>· 막기(🛡)는 매 턴 사라집니다<br>· 진행 상황은 층 이동 시 자동 저장됩니다</div>
+      <div style="border-top:1px solid #342060;margin:12px 0 10px"></div>
+      <h3 style="font-size:13px;margin-bottom:8px">⚙️ 설정</h3>
+      <div style="display:flex;align-items:center;gap:8px;font-size:11px;color:#a898c8;margin-bottom:8px">
+        🔊 볼륨 <input type="range" min="0" max="1" step="0.1" id="vol-slider" style="flex:1;accent-color:#8a5ce0" oninput="setGameVolume(parseFloat(this.value))">
+      </div>
+      <label style="display:flex;align-items:center;gap:6px;font-size:11px;color:#a898c8;cursor:pointer">
+        <input type="checkbox" id="reduce-motion-chk" style="accent-color:#8a5ce0" onchange="setReduceMotion(this.checked)"> 화면 흔들림·번쩍임 줄이기 (모션 민감)
+      </label>
+    </div>
+  </div>
+
+  <div id="hud">
+    <div class="hud-stats">
+      <div class="hb"><div class="hl">❤ HP</div><div class="hv r" id="hhp">—</div></div>
+      <div class="hb"><div class="hl">⚡ 에너지</div><div class="hv b" id="hen">—</div></div>
+      <div class="hb" onclick="showDeck(false)" style="cursor:pointer"><div class="hl">🗡 덱</div><div class="hv p" id="hdk">—</div></div>
+      <div class="hb"><div class="hl">💰 골드</div><div class="hv g" id="hgd">—</div></div>
+      <div class="hb"><div class="hl">🏰 층</div><div class="hv w" id="hfl">—</div></div>
+      <div class="hb" id="hasc-hb" style="display:none"><div class="hl">✦ 승천</div><div class="hv" id="hasc" style="color:#a060ff">—</div></div>
+    </div>
+    <div style="display:flex;gap:4px;align-items:center;flex-shrink:0;padding-left:6px;border-left:1px solid #2a1555;margin-left:4px">
+      <div id="help-btn" onclick="toggleHelp()">?</div>
+      <div id="snd-toggle" onclick="toggleSound()">🔊</div>
+    </div>
+  </div>
+
+  <div id="title-screen" class="screen active">
+    <div class="game-logo">첨탑 등반</div>
+    <div class="game-sub">SLAY THE SPIRE CLONE</div>
+    <div id="run-history" style="display:none;margin-bottom:10px;padding:8px;background:rgba(20,10,40,.5);border-radius:10px;border:1px solid #2a1855;font-size:11px;color:#7060a0;text-align:center"></div>
+    <div style="display:flex;gap:6px;justify-content:center;margin-bottom:8px" id="diff-btns">
+      <button class="diff-btn active" data-d="0" onclick="selDiff(this)">🌿 쉬움</button>
+      <button class="diff-btn" data-d="1" onclick="selDiff(this)">⚔ 보통</button>
+      <button class="diff-btn" data-d="2" onclick="selDiff(this)">💀 어려움</button>
+      <button class="diff-btn" data-d="3" onclick="selDiff(this)">😈 지옥</button>
+    </div>
+    <div id="diff-desc" style="text-align:center;font-size:11px;color:#5050a0;margin-bottom:12px;min-height:16px">적이 약하고, 시작 골드 +50</div>
+    <div class="char-grid">
+      <div class="char-card" data-c="warrior" onclick="selChar(this)">
+        <span class="char-ico">🧙</span>
+        <div class="char-name">전사</div>
+        <div class="char-desc">근력과 막기로 싸운다. 막기를 피해로 바꾸는 강력한 콤보.</div>
+        <div class="char-stat">HP 80 · 에너지 3<br>유물: 불타는 피</div>
+      </div>
+      <div class="char-card" data-c="rogue" onclick="selChar(this)">
+        <span class="char-ico">🥷</span>
+        <div class="char-name">도적</div>
+        <div class="char-desc">독과 콤보. 카드를 연속 사용해 콤보를 쌓고 폭발시킨다.</div>
+        <div class="char-stat">HP 65 · 에너지 3<br>유물: 뱀 반지</div>
+      </div>
+      <div class="char-card" data-c="mage" onclick="selChar(this)">
+        <span class="char-ico">🔮</span>
+        <div class="char-name">마법사</div>
+        <div class="char-desc">마나를 충전해 폭발적 주문을 발사. 한 방의 미학.</div>
+        <div class="char-stat">HP 60 · 에너지 4<br>유물: 수정 구슬</div>
+      </div>
+    </div>
+    <div id="asc-selector" style="display:flex;align-items:center;gap:8px;justify-content:center;margin-bottom:8px">
+      <button onclick="changeAsc(-1)" style="background:#12082a;border:1px solid #3a1868;color:#7060a0;border-radius:6px;width:28px;height:28px;cursor:pointer;font-size:14px">◀</button>
+      <div style="text-align:center;min-width:140px">
+        <div id="asc-level" style="font-size:13px;font-weight:700;color:#c886ff">승천 0</div>
+        <div id="asc-desc" style="font-size:10px;color:#5050a0;margin-top:2px">기본 난이도</div>
+      </div>
+      <button onclick="changeAsc(1)" style="background:#12082a;border:1px solid #3a1868;color:#7060a0;border-radius:6px;width:28px;height:28px;cursor:pointer;font-size:14px">▶</button>
+    </div>
+    <div id="asc-unlock" style="font-size:9px;color:#403060;text-align:center;margin-bottom:8px"></div>
+    <div id="meta-shrine" style="max-width:640px;width:100%;margin:0 auto 10px"></div>
+    <div id="mutator-card" style="display:none;max-width:340px;margin:0 auto 12px;background:linear-gradient(135deg,#0e1c2a,#0a0520);border:1px solid #2a5868;border-radius:12px;padding:10px 14px;cursor:default">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+        <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:0">
+          <span id="mut-ico" style="font-size:22px"></span>
+          <div style="min-width:0">
+            <div id="mut-name" style="font-size:12px;font-weight:700;color:#7ed4e8"></div>
+            <div id="mut-desc" style="font-size:9.5px;color:#6888a0;line-height:1.4"></div>
+          </div>
+        </div>
+        <button onclick="rerollMutator()" style="background:#0e2030;border:1px solid #2a5868;color:#7ed4e8;border-radius:6px;width:26px;height:26px;cursor:pointer;font-size:12px;flex-shrink:0">🎲</button>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:6px;font-size:9.5px">
+        <span id="mut-risk" style="color:#ff8888"></span>
+        <span id="mut-reward" style="color:#88e088"></span>
+      </div>
+    </div>
+    <button class="big-btn" onclick="startGame()">⚔ 등반 시작</button>
+    <button class="big-btn" style="margin-top:8px;background:linear-gradient(180deg,#a02848,#701c38);box-shadow:0 4px 16px rgba(180,40,80,.35)" onclick="startGame('rush')">👑 보스 러시 — 보스 3연전</button>
+    <div class="audio-note">🎧 사운드와 음악이 있습니다 · 시작하면 자동 재생</div>
+  </div>
+
+  <div id="map-screen" class="screen">
+    <div class="map-header">
+      <div>
+        <div class="map-title" style="font-size:14px">⚔ 첨탑 지도</div>
+        <div id="diff-indicator" style="font-size:9px;color:#5040a0;margin-top:0"></div>
+      </div>
+      <div class="relics-bar" id="relics-bar"></div>
+    </div>
+    <div style="display:flex;gap:6px;justify-content:center;align-items:center;margin:3px 0;flex-wrap:wrap">
+      <div id="perk-bar" style="display:flex;gap:3px;flex-wrap:wrap"></div>
+      <div class="pot-bar" id="pot-bar-map" style="margin:0"></div>
+    </div>
+    <div class="map-body" id="map-body"></div>
+  </div>
+
+  <div id="battle-screen" class="screen">
+    <div class="battle-top">
+      <div class="enemy-zone" id="enemy-zone">
+        <div class="e-name" id="e-name"></div>
+        <span class="e-sprite" id="e-sprite"></span>
+        <div class="e-intent" id="e-intent"></div>
+        <div class="e-stat" id="e-stat"></div>
+        <div class="phase-bar" id="phase-bar"></div>
+        <div class="hpbar-w"><div class="hpghost" id="e-hp-ghost"></div><div class="hpbar" id="e-hp-bar"></div></div>
+        <div class="hptxt" id="e-hp-txt"></div>
+      </div>
+      <div class="player-zone">
+        <div class="p-sprite" id="p-sprite"></div>
+        <div style="font-size:10px;color:#7090c0;margin:2px 0" id="p-name-b"></div>
+        <div class="p-stat" id="p-stat"></div>
+        <div style="font-size:10px;color:#72b2ff;margin-top:2px" id="p-blk"></div>
+        <div class="hpbar-w" id="p-hpbar-wrap"><div class="hpghost" id="p-hp-ghost"></div><div class="hpbar pbar" id="p-hp-bar"></div></div>
+        <div class="hptxt" id="p-hp-txt" style="color:#90c0ff"></div>
+      </div>
+    </div>
+    <div class="pot-bar" id="pot-bar-b"></div>
+    <div id="blog" style="min-height:32px">—</div>
+    <div id="field-fx-bar" style="text-align:center;min-height:0"></div>
+    <div id="combo-bar"></div>
+    <div class="en-row">
+      <div id="orbs-row" style="display:flex;gap:4px"></div>
+      <div class="turn-info" id="turn-info"></div>
+    </div>
+    <div id="hand"></div>
+    <div class="btn-row">
+      <button class="btn btn-end" id="btn-end-turn" onclick="endTurn()">턴 종료 ▶</button>
+      <button class="btn btn-deck" onclick="showDeck(false)">📚 덱</button>
+    </div>
+  </div>
+
+  <div id="reward-screen" class="screen">
+    <div class="panel-title" style="color:#ffd84a">🏆 전투 승리!</div>
+    <div id="rw-extra" style="display:none;text-align:center;margin-bottom:12px;padding:10px;background:rgba(255,200,60,.06);border:1px solid #ffd84a22;border-radius:10px"></div>
+    <div style="font-size:11px;color:#7060a0;text-align:center;margin-bottom:10px">카드를 선택하거나 골드를 가져가세요</div>
+    <div class="card-picks" id="card-picks"></div>
+    <div class="btn-row" style="margin-top:14px">
+      <button class="btn btn-skip" onclick="takeGold()">💰 <span id="rw-gold">0</span> 골드</button>
+      <button class="btn btn-skip" onclick="Audio_.sfx('click');nextFloor()">건너뛰기</button>
+    </div>
+  </div>
+
+  <div id="shop-screen" class="screen">
+    <div class="panel-title" style="color:#ffd84a">🛒 상점</div>
+    <div class="shop-grid" id="shop-grid"></div>
+    <div class="btn-row" style="margin-top:12px"><button class="btn btn-skip" onclick="nextFloor()">떠나기</button></div>
+  </div>
+
+  <div id="rest-screen" class="screen">
+    <div class="panel-title" style="color:#ff9060">🔥 모닥불</div>
+    <div style="font-size:54px;text-align:center;margin-top:6px">🏕️</div>
+    <div class="rest-opts">
+      <button class="rest-btn" onclick="doRest('heal')">🛌 쉬기<br><span style="font-size:10px;color:#9080b8">HP +35%</span></button>
+      <button class="rest-btn" onclick="doRest('upgrade')">⬆ 단련<br><span style="font-size:10px;color:#9080b8">카드 강화</span></button>
+      <button class="rest-btn" onclick="doRest('smith')">🔨 개조<br><span style="font-size:10px;color:#9080b8">에너지+1 (1회)</span></button>
+    </div>
+  </div>
+
+  <div id="event-screen" class="screen">
+    <div class="panel-title" style="color:#82c2ff" id="ev-title"></div>
+    <div class="ev-ico" id="ev-ico"></div>
+    <div class="ev-desc" id="ev-desc"></div>
+    <div class="ev-choices" id="ev-choices"></div>
+    <div id="ev-result" style="display:none;text-align:center;margin-top:14px;padding:10px 14px;background:rgba(255,216,74,.08);border:1px solid #ffd84a44;border-radius:10px;font-size:13px;color:#ffd84a;font-weight:600;animation:slideIn .3s"></div>
+  </div>
+
+  <div id="perk-screen" class="screen">
+    <div style="text-align:center;font-size:22px;font-weight:800;color:#ffd84a;margin-bottom:4px">⭐ 퍼크 선택</div>
+    <div style="text-align:center;font-size:12px;color:#7060a0;margin-bottom:16px">Act 클리어! 강력한 능력 하나를 선택하세요</div>
+    <div id="perk-picks" style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap"></div>
+  </div>
+  <div id="deck-screen" class="screen">
+    <div class="panel-title" style="color:#c886ff" id="deck-title"></div>
+    <div class="deck-grid" id="deck-grid"></div>
+    <div class="btn-row" style="margin-top:10px"><button class="btn btn-skip" id="deck-close-btn" onclick="closeDeck()">닫기</button></div>
+  </div>
+
+  <!-- 보스 인트로 오버레이 -->
+  <div class="ov-wrap" id="boss-intro" style="z-index:9996;background:rgba(0,0,0,.9)">
+    <div style="text-align:center;animation:bossAppear 0.8s">
+      <div id="boss-intro-ico" style="font-size:80px;filter:drop-shadow(0 0 20px #ff3030);margin-bottom:16px"></div>
+      <div id="boss-intro-name" style="font-size:28px;font-weight:800;color:#ff5050;margin-bottom:8px;letter-spacing:2px"></div>
+      <div id="boss-intro-sub" style="font-size:13px;color:#804040;margin-bottom:24px"></div>
+      <div style="font-size:11px;color:#402020;animation:blink 1s infinite">탭하여 전투 시작</div>
+    </div>
+  </div>
+  <!-- 업적 팝업 -->
+  <div id="achieve-pop" style="display:none;position:fixed;bottom:16px;right:16px;background:linear-gradient(135deg,#1a0a32,#0e0620);border:1px solid #6040b0;border-radius:12px;padding:12px 16px;z-index:9995;min-width:180px;animation:slideIn .4s">
+    <div style="font-size:10px;color:#7060a0;margin-bottom:4px">🏅 업적 달성!</div>
+    <div id="achieve-name" style="font-size:13px;font-weight:700;color:#c886ff"></div>
+    <div id="achieve-desc" style="font-size:10px;color:#8070a0;margin-top:2px"></div>
+  </div>
+  <div class="ov-wrap" id="ov">
+    <div class="ov-box">
+      <div class="ov-title" id="ov-title"></div>
+      <div class="ov-msg" id="ov-msg"></div>
+      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:4px">
+        <button class="ov-btn" onclick="restart()">다시 도전</button>
+        <button class="ov-btn" style="background:linear-gradient(180deg,#203060,#182050)" onclick="restart(true)">같은 캐릭터</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="js/00-viewport-scale.js?v=2"></script>
+<script src="js/01-audio-fx.js?v=2"></script>
+<script src="js/02-data-chars-cards.js?v=2"></script>
+<script src="js/03-data-relics-potions.js?v=2"></script>
+<script src="js/04-data-enemies-map.js?v=2"></script>
+<script src="js/05-data-events-perks-mutators.js?v=2"></script>
+<script src="js/06-difficulty-ascension-achievements.js?v=2"></script>
+<script src="js/07-game-state-start.js?v=2"></script>
+<script src="js/08-relics-potions-ui.js?v=2"></script>
+<script src="js/09-map-ui.js?v=2"></script>
+<script src="js/10-battle-utils.js?v=2"></script>
+<script src="js/11-battle-core.js?v=2"></script>
+<script src="js/12-progression-shop-rest-event.js?v=2"></script>
+<script src="js/13-deck-hand-ui.js?v=2"></script>
+<script src="js/14-tooltip-inspect.js?v=2"></script>
+<script src="js/15-render-battle-end.js?v=2"></script>
+</body>
+</html>
